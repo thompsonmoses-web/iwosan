@@ -1,0 +1,10 @@
+# Cloudflare Pages configuration.
+#
+# Build the Flutter app first:
+#   flutter build web --release --pwa-strategy=none
+#
+# Deploy the static output:
+#   wrangler pages deploy build/web --project-name iwosan --branch main
+name = "iwosan"
+pages_build_output_dir = "build/web"
+compatibility_date = "2026-11-27"

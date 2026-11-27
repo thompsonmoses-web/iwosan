@@ -1,0 +1,8 @@
+# Temporary, unauthenticated Cloudflare preview.
+# This is a stopgap while the permanent Pages project is being connected.
+# Run:
+#   wrangler deploy --config wrangler.preview.toml --temporary
+name = "iwosan-preview"
+compatibility_date = "2026-11-27"
+
+assets = { directory = "./build/web" }
