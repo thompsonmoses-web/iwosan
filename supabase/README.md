@@ -76,9 +76,26 @@ account holding both client and therapist roles is a product and security
 decision that has not been signed; it would need an explicit schema and UI
 change, not a client-side toggle.
 
-## RLS checks before enabling
+## RLS smoke test
 
-Run these checks with two real test accounts and the anon key:
+[`tests/rls_smoke.sql`](tests/rls_smoke.sql) is a transactional test of the
+policies, column grants, service-role review and cascade delete. Run it only
+against a disposable Supabase test project or branch, as a database owner:
+
+```sh
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_smoke.sql
+```
+
+It creates two temporary test users, checks anonymous/client/cross-account/
+service-role behaviour, and rolls everything back. It must not be run against
+production.
+
+The test passed against a local PostgreSQL-compatible harness with a stubbed
+Supabase auth schema on 7 December 2026. That exercises the policy and grant
+logic, but it is **not** independent evidence on the approved Supabase project.
+Record the result of running it there before enabling accounts.
+
+Manual checks with two real test accounts and the anon key:
 
 - Account A cannot select or insert Account B’s therapist application.
 - Account A can insert only `user_id = auth.uid()` and `status = 'pending'`.
