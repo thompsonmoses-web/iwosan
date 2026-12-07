@@ -65,7 +65,10 @@ class AppSettings {
   final bool guideSharingOptIn;
 
   bool get hasPin =>
-      pinHash != null && pinHash!.isNotEmpty && pinSalt != null && pinSalt!.isNotEmpty;
+      pinHash != null &&
+      pinHash!.isNotEmpty &&
+      pinSalt != null &&
+      pinSalt!.isNotEmpty;
 
   bool get hasEmergencyContact =>
       emergencyContactName.trim().isNotEmpty &&
@@ -74,6 +77,20 @@ class AppSettings {
 
   bool get hasAnyReminder =>
       checkInReminder || missionReminder || weeklyReviewReminder;
+
+  /// Any local preference or contact detail that should not silently pass to a
+  /// different account on the same device.
+  bool get hasPersonalData =>
+      hasPin ||
+      emergencyContactName.trim().isNotEmpty ||
+      emergencyContactPhone.trim().isNotEmpty ||
+      emergencyContactConsent ||
+      remindersPaused ||
+      hasAnyReminder ||
+      quietHoursEnabled ||
+      quickExitDestination != QuickExitDestination.neutralWeather ||
+      analyticsOptIn ||
+      guideSharingOptIn;
 
   bool get remindersActive => !remindersPaused && hasAnyReminder;
 
@@ -116,25 +133,19 @@ class AppSettings {
       remindersPaused: remindersPaused ?? this.remindersPaused,
       checkInReminder: checkInReminder ?? this.checkInReminder,
       missionReminder: missionReminder ?? this.missionReminder,
-      weeklyReviewReminder:
-          weeklyReviewReminder ?? this.weeklyReviewReminder,
+      weeklyReviewReminder: weeklyReviewReminder ?? this.weeklyReviewReminder,
       quietHoursEnabled: quietHoursEnabled ?? this.quietHoursEnabled,
       quietStartMinutes: (quietStartMinutes ?? this.quietStartMinutes).clamp(
         0,
         1439,
       ),
-      quietEndMinutes: (quietEndMinutes ?? this.quietEndMinutes).clamp(
-        0,
-        1439,
-      ),
-      emergencyContactName:
-          emergencyContactName ?? this.emergencyContactName,
+      quietEndMinutes: (quietEndMinutes ?? this.quietEndMinutes).clamp(0, 1439),
+      emergencyContactName: emergencyContactName ?? this.emergencyContactName,
       emergencyContactPhone:
           emergencyContactPhone ?? this.emergencyContactPhone,
       emergencyContactConsent:
           emergencyContactConsent ?? this.emergencyContactConsent,
-      quickExitDestination:
-          quickExitDestination ?? this.quickExitDestination,
+      quickExitDestination: quickExitDestination ?? this.quickExitDestination,
       analyticsOptIn: analyticsOptIn ?? this.analyticsOptIn,
       guideSharingOptIn: guideSharingOptIn ?? this.guideSharingOptIn,
     );
@@ -173,13 +184,14 @@ class AppSettings {
       sessionLockEnabled: json['sessionLockEnabled'] as bool? ?? false,
       pinHash: json['pinHash'] as String?,
       pinSalt: json['pinSalt'] as String?,
-      autoLockMinutes: ((json['autoLockMinutes'] as num?)?.toInt() ?? 5)
-          .clamp(1, 30),
+      autoLockMinutes: ((json['autoLockMinutes'] as num?)?.toInt() ?? 5).clamp(
+        1,
+        30,
+      ),
       remindersPaused: json['remindersPaused'] as bool? ?? false,
       checkInReminder: json['checkInReminder'] as bool? ?? false,
       missionReminder: json['missionReminder'] as bool? ?? false,
-      weeklyReviewReminder:
-          json['weeklyReviewReminder'] as bool? ?? false,
+      weeklyReviewReminder: json['weeklyReviewReminder'] as bool? ?? false,
       quietHoursEnabled: json['quietHoursEnabled'] as bool? ?? false,
       quietStartMinutes: (json['quietStartMinutes'] as num?)?.toInt() ?? 1260,
       quietEndMinutes: (json['quietEndMinutes'] as num?)?.toInt() ?? 420,

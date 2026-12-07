@@ -226,14 +226,14 @@ flutter analyze
 flutter test
 ```
 
-The suite contains 75 tests covering onboarding, consent, local restoration,
+The suite contains 76 tests covering onboarding, consent, local restoration,
 the full intake, intake draft save/resume, draft-aware Path, post-map track
 choice, risk-band logic, immediate crisis routing, daily check-in and practice
 persistence, the check-in-to-next-practice handoff, weekly review and progression
 rules, companion boundaries and risk pause, starting a practice from Home, Path
 and the companion, the gated Care options surface, the public therapist entry
 and configured application route, separate client/therapist account entry,
-therapist application form/status routing, local account binding, journal
+therapist application form/status routing, local account/draft binding, journal
 create/edit/delete and export/reset, PIN setup and full-app lock, emergency
 contact on crisis, reminder gating, quick-exit destination, the wellbeing score,
 and 320px layouts for the main daily-loop, journal, companion and

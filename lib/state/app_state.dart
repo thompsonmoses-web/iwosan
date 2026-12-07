@@ -353,13 +353,16 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool get hasLocalWellnessData =>
+  bool get hasLocalUserData =>
       _profile != null ||
       _intake != null ||
+      (_intakeDraft?.isNotEmpty ?? false) ||
       _checkIns.isNotEmpty ||
       _missionRecords.isNotEmpty ||
       _weeklyReviews.isNotEmpty ||
-      _journalEntries.isNotEmpty;
+      _journalEntries.isNotEmpty ||
+      _events.isNotEmpty ||
+      _settings.hasPersonalData;
 
   Future<AuthResult> signInClient({
     required String email,
@@ -508,7 +511,7 @@ class AppState extends ChangeNotifier {
 
   void _guardNewClientAccount() {
     final owner = _prefs.getString(accountOwnerStorageKey);
-    if (hasLocalWellnessData && owner != null) {
+    if (hasLocalUserData && owner != null) {
       throw const AuthServiceException(
         'This device already holds a private local space for another account. '
         'Delete the local data before creating a different client account.',
@@ -519,7 +522,7 @@ class AppState extends ChangeNotifier {
   Future<void> _bindLocalSpaceToClient(String accountId) async {
     final owner = _prefs.getString(accountOwnerStorageKey);
 
-    if (hasLocalWellnessData && owner != null && owner != accountId) {
+    if (hasLocalUserData && owner != null && owner != accountId) {
       throw const AuthServiceException(
         'This device already holds a private local space for another account. '
         'Delete the local data before signing in with a different account.',

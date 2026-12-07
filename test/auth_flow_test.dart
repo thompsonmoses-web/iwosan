@@ -134,6 +134,25 @@ void main() {
     },
   );
 
+  test('a saved intake draft also blocks a different client account', () async {
+    SharedPreferences.setMockInitialValues({
+      AppState.intakeDraftStorageKey: jsonEncode({'step': 2}),
+      AppState.accountOwnerStorageKey: 'another-account',
+    });
+    final fake = _FakeAuth();
+    final state = await AppState.load(authService: fake);
+
+    await expectLater(
+      state.signInClient(
+        email: 'different@example.com',
+        password: 'correct horse battery',
+      ),
+      throwsA(isA<AuthServiceException>()),
+    );
+    expect(state.isSignedIn, isFalse);
+    expect(fake.signOutCalls, 1);
+  });
+
   testWidgets('client account form survives 200% text at 320px', (
     tester,
   ) async {
