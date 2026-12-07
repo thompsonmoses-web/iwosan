@@ -58,7 +58,7 @@ class _AppShellState extends State<AppShell> {
         onOpenYou: () => _select(4),
         onOpenJournal: () => _select(3),
       ),
-      PathScreen(onOpenJournal: () => _select(3)),
+      const PathScreen(),
       CompanionScreen(
         onOpenPath: () => _select(1),
         onOpenHome: () => _select(0),
@@ -289,7 +289,7 @@ class _SidebarItem extends StatelessWidget {
                       child: Container(
                         width: 2,
                         decoration: BoxDecoration(
-                          color: AppColors.gold,
+                          color: AppColors.forest,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -470,16 +470,9 @@ class _BottomBar extends StatelessWidget {
         ? 66.0 + (textScale.clamp(1, 2) - 1) * 12
         : 62.0;
     return Container(
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: AppColors.paper,
-        border: const Border(top: BorderSide(color: AppColors.line)),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.forestDeep.withValues(alpha: 0.06),
-            blurRadius: 22,
-            offset: const Offset(0, -8),
-          ),
-        ],
+        border: Border(top: BorderSide(color: AppColors.line)),
       ),
       child: SafeArea(
         top: false,

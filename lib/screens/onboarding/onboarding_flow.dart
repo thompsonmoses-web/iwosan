@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../models/consent_record.dart';
 import '../../state/app_scope.dart';
+import '../care/therapist_join_screen.dart';
 import 'age_blocked_screen.dart';
 import 'age_gate_step.dart';
 import 'consent_step.dart';
@@ -34,6 +35,12 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     if (_step > 0) _goTo(_step - 1);
   }
 
+  void _openTherapistJoin() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const TherapistJoinScreen()),
+    );
+  }
+
   Future<void> _finish() async {
     setState(() => _busy = true);
     try {
@@ -53,7 +60,10 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
 
   Widget _stepContent() {
     return switch (_step) {
-      0 => WelcomeStep(onStart: () => _goTo(1)),
+      0 => WelcomeStep(
+        onStart: () => _goTo(1),
+        onTherapist: _openTherapistJoin,
+      ),
       1 => PseudonymStep(
         initialValue: _pseudonym,
         onContinue: (value) {
@@ -77,7 +87,10 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
         onContinue: _finish,
         busy: _busy,
       ),
-      _ => WelcomeStep(onStart: () => _goTo(1)),
+      _ => WelcomeStep(
+        onStart: () => _goTo(1),
+        onTherapist: _openTherapistJoin,
+      ),
     };
   }
 
@@ -95,7 +108,10 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     return OnboardingScaffold(
       step: _step,
       total: _totalSteps,
+      showProgress: _step > 0,
+      showBrand: _step > 0,
       onBack: _step > 0 && !_busy ? _back : null,
+      background: _step == 0 ? const WelcomeBackdrop() : null,
       child: AnimatedSwitcher(
         duration: AppMotion.of(context, AppMotion.page),
         switchInCurve: AppMotion.ease,

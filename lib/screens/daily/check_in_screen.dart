@@ -7,6 +7,7 @@ import '../../state/app_scope.dart';
 import '../../widgets/brand.dart';
 import '../../widgets/page.dart';
 import '../../widgets/safety_note.dart';
+import '../../widgets/visual_motifs.dart';
 import '../../widgets/warm_background.dart';
 import '../crisis/crisis_screen.dart';
 
@@ -55,6 +56,20 @@ class _CheckInScreenState extends State<CheckInScreen> {
 
   bool get _ready =>
       _mood != null && _sleep != null && _energy != null && _trigger != null;
+
+  String get _saveHint {
+    final missing = [
+      if (_mood == null) 'mood',
+      if (_sleep == null) 'sleep',
+      if (_energy == null) 'energy',
+      if (_trigger == null) 'a trigger',
+    ];
+    if (missing.isEmpty) return '';
+    final list = missing.length == 1
+        ? missing.single
+        : '${missing.sublist(0, missing.length - 1).join(', ')} and ${missing.last}';
+    return 'Still needed to save: $list.';
+  }
 
   Future<void> _save() async {
     if (!_ready || _busy) return;
@@ -165,9 +180,9 @@ class _CheckInScreenState extends State<CheckInScreen> {
                                     ? 'How is today,\nreally?'
                                     : 'A moment to\nupdate today.',
                                 style: AppTheme.display(
-                                  36,
-                                  height: 1.05,
-                                  letterSpacing: -0.9,
+                                  30,
+                                  height: 1.08,
+                                  letterSpacing: -0.8,
                                 ),
                               ),
                               const SizedBox(height: 10),
@@ -186,7 +201,12 @@ class _CheckInScreenState extends State<CheckInScreen> {
                                 ),
                               ),
                               const SizedBox(height: 24),
-                              const SectionLabel('Mood'),
+                              Row(
+                                children: [
+                                  const Expanded(child: SectionLabel('Mood')),
+                                  MoodFace(value: _mood, size: 30),
+                                ],
+                              ),
                               const SizedBox(height: 9),
                               _MoodPicker(
                                 value: _mood,
@@ -298,6 +318,18 @@ class _CheckInScreenState extends State<CheckInScreen> {
                                 compact: true,
                               ),
                               const SizedBox(height: 20),
+                              if (!_ready)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 8),
+                                  child: Text(
+                                    _saveHint,
+                                    style: AppTheme.sans(
+                                      10.5,
+                                      color: AppColors.muted,
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                ),
                               FilledButton.icon(
                                 onPressed: _ready && !_busy ? _save : null,
                                 icon: _busy
@@ -568,9 +600,9 @@ class _MoodPicker extends StatelessWidget {
                         boxShadow: selected
                             ? [
                                 BoxShadow(
-                                  color: tone.withValues(alpha: 0.22),
-                                  blurRadius: 16,
-                                  offset: const Offset(0, 6),
+                                  color: tone.withValues(alpha: 0.20),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 5),
                                 ),
                               ]
                             : null,
@@ -717,15 +749,6 @@ class _LevelCard extends StatelessWidget {
                                     ? tone
                                     : AppColors.sage.withValues(alpha: 0.22),
                               ),
-                              boxShadow: selected
-                                  ? [
-                                      BoxShadow(
-                                        color: tone.withValues(alpha: 0.20),
-                                        blurRadius: 12,
-                                        offset: const Offset(0, 5),
-                                      ),
-                                    ]
-                                  : null,
                             ),
                             child: Material(
                               type: MaterialType.transparency,
@@ -808,15 +831,6 @@ class _TriggerPill extends StatelessWidget {
             border: Border.all(
               color: selected ? AppColors.forest : AppColors.line,
             ),
-            boxShadow: selected
-                ? [
-                    BoxShadow(
-                      color: AppColors.forestDeep.withValues(alpha: 0.16),
-                      blurRadius: 12,
-                      offset: const Offset(0, 5),
-                    ),
-                  ]
-                : null,
           ),
           child: Material(
             type: MaterialType.transparency,

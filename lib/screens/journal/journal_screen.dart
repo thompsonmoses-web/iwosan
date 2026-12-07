@@ -4,11 +4,13 @@ import '../../core/theme.dart';
 import '../../models/daily_loop.dart';
 import '../../models/journal_entry.dart';
 import '../../state/app_scope.dart';
+import '../../widgets/botanical_art.dart';
 import '../../widgets/page.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/safety_note.dart';
 import '../../widgets/soft_card.dart';
 import '../../widgets/tag.dart';
+import '../../widgets/visual_motifs.dart';
 import '../crisis/crisis_screen.dart';
 import '../daily/check_in_screen.dart';
 
@@ -202,22 +204,44 @@ class _JournalScreenState extends State<JournalScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const PageHeader(
-            title: 'Journal',
-            subtitle: 'Private by design. Yours to keep, export, or delete.',
-            trailing: Tag(
-              text: 'On device',
-              icon: Icons.lock_outline_rounded,
-              color: AppColors.forest,
-              background: AppColors.sageSoft,
-            ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = constraints.maxWidth < 520;
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  const PageHeader(
+                    eyebrow: 'Progress & reflection',
+                    title: 'Journal',
+                    subtitle:
+                        'Private by design. Yours to keep, export, or delete.',
+                  ),
+                  Positioned(
+                    top: compact ? -2 : -8,
+                    right: compact ? -2 : -4,
+                    child: IgnorePointer(
+                      child: Opacity(
+                        opacity: 0.72,
+                        child: JournalCorner(width: compact ? 70 : 108),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 26),
           LayoutBuilder(
             builder: (context, constraints) {
               final wide = constraints.maxWidth >= 860;
-              final composer = _buildComposer(checkIn: checkIn, prompt: prompt);
-              final notes = _buildNotes(entries);
+              final composer = FadeSlideIn(
+                delay: AppMotion.stagger(1),
+                child: _buildComposer(checkIn: checkIn, prompt: prompt),
+              );
+              final notes = FadeSlideIn(
+                delay: AppMotion.stagger(2),
+                child: _buildNotes(entries),
+              );
               if (!wide) {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -267,7 +291,7 @@ class _JournalScreenState extends State<JournalScreen> {
     final canSave = _controller.text.trim().isNotEmpty && !_busy;
     return SoftCard(
       key: _composerKey,
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -314,7 +338,7 @@ class _JournalScreenState extends State<JournalScreen> {
               child: Text(
                 prompt.question,
                 key: ValueKey(prompt.id),
-                style: AppTheme.display(30, height: 1.08, letterSpacing: -0.7),
+                style: AppTheme.display(24, height: 1.12, letterSpacing: -0.5),
               ),
             ),
           ),
@@ -486,39 +510,53 @@ class _JournalScreenState extends State<JournalScreen> {
         const SizedBox(height: 12),
         if (entries.isEmpty)
           SoftCard(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: AppColors.sageSoft,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: const Icon(
-                    Icons.auto_stories_outlined,
-                    size: 20,
-                    color: AppColors.forest,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  'Nothing here yet.',
-                  style: AppTheme.sans(
-                    14,
-                    weight: FontWeight.w700,
-                    color: AppColors.ink,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'You don’t have to write today. If you do, one honest line is '
-                  'enough.',
-                  style: AppTheme.sans(12, color: AppColors.body, height: 1.5),
-                ),
-              ],
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final compact = constraints.maxWidth < 330;
+                final art = BotanicalArt(
+                  scene: BotanicalScene.journal,
+                  width: compact ? 88 : 116,
+                  animate: true,
+                );
+                final copy = Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Nothing here yet.',
+                      style: AppTheme.sans(
+                        14,
+                        weight: FontWeight.w700,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'You don’t have to write today. If you do, one honest '
+                      'line is enough.',
+                      style: AppTheme.sans(
+                        12,
+                        color: AppColors.body,
+                        height: 1.5,
+                      ),
+                    ),
+                  ],
+                );
+                if (compact) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [art, const SizedBox(height: 8), copy],
+                  );
+                }
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(child: copy),
+                    const SizedBox(width: 14),
+                    art,
+                  ],
+                );
+              },
             ),
           )
         else
@@ -568,15 +606,6 @@ class _PromptChip extends StatelessWidget {
             border: Border.all(
               color: selected ? AppColors.forest : AppColors.line,
             ),
-            boxShadow: selected
-                ? [
-                    BoxShadow(
-                      color: AppColors.forestDeep.withValues(alpha: 0.14),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ]
-                : null,
           ),
           child: Material(
             type: MaterialType.transparency,

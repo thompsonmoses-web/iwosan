@@ -50,7 +50,7 @@ class WellnessMap {
   factory WellnessMap.fromIntake(IntakeRecord intake) {
     final band = intake.riskBand;
     final concern = intake.concern;
-    final track = intake.recommendedTrack;
+    final track = intake.track;
 
     final drivers = <String>[
       _concernDriver(concern),
@@ -104,7 +104,7 @@ class WellnessMap {
 }
 
 List<WeekPlan> buildPathWeeks(IntakeRecord intake) {
-  final track = intake.recommendedTrack;
+  final track = intake.track;
   return [
     WeekPlan(
       number: 1,

@@ -418,7 +418,7 @@ class _ReviewIntroStep extends StatelessWidget {
         const SizedBox(height: 10),
         Text(
           'Notice what\nhas changed.',
-          style: AppTheme.display(36, height: 1.05, letterSpacing: -0.9),
+          style: AppTheme.display(30, height: 1.08, letterSpacing: -0.8),
         ),
         const SizedBox(height: 10),
         Text(
@@ -441,7 +441,7 @@ class _ReviewIntroStep extends StatelessWidget {
                 runSpacing: 8,
                 children: [
                   _ReviewStat(value: '${entries.length}', label: 'check-ins'),
-                  _ReviewStat(value: '$done', label: 'steps done'),
+                  _ReviewStat(value: '$done', label: 'practices done'),
                   if (average != null)
                     _ReviewStat(
                       value: average.toStringAsFixed(1),
@@ -551,7 +551,7 @@ class _ReviewScaleStep extends StatelessWidget {
         const SizedBox(height: 10),
         Text(
           title,
-          style: AppTheme.display(34, height: 1.06, letterSpacing: -0.9),
+          style: AppTheme.display(30, height: 1.08, letterSpacing: -0.8),
         ),
         const SizedBox(height: 10),
         Text(
@@ -633,7 +633,7 @@ class _ReviewSafetyStep extends StatelessWidget {
         const SizedBox(height: 10),
         Text(
           'One honest check.',
-          style: AppTheme.display(34, height: 1.06, letterSpacing: -0.9),
+          style: AppTheme.display(30, height: 1.08, letterSpacing: -0.8),
         ),
         const SizedBox(height: 10),
         Text(
@@ -728,7 +728,7 @@ class _ReviewSummaryStep extends StatelessWidget {
         const SizedBox(height: 10),
         Text(
           'This is what\nthe week held.',
-          style: AppTheme.display(36, height: 1.05, letterSpacing: -0.9),
+          style: AppTheme.display(30, height: 1.08, letterSpacing: -0.8),
         ),
         const SizedBox(height: 10),
         Text(
@@ -806,7 +806,7 @@ class _ReviewSummaryStep extends StatelessWidget {
                     ),
                     _ReviewStat(
                       value: '${review.missionsDone}',
-                      label: 'steps done',
+                      label: 'practices done',
                     ),
                   ],
                 ),

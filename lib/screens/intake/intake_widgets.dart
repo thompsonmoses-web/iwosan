@@ -25,7 +25,7 @@ class IntakeStepHeader extends StatelessWidget {
         const SizedBox(height: 10),
         Text(
           title,
-          style: AppTheme.display(34, height: 1.06, letterSpacing: -0.9),
+          style: AppTheme.display(30, height: 1.08, letterSpacing: -0.8),
         ),
         const SizedBox(height: 10),
         ConstrainedBox(

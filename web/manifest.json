@@ -6,7 +6,7 @@
     "background_color": "#FBF7EE",
     "theme_color": "#1E4D3B",
     "description": "A private, culturally-rooted mental wellness companion for Nigerian adults.",
-    "orientation": "portrait-primary",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

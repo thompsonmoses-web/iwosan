@@ -1,26 +1,26 @@
 import 'package:flutter/material.dart';
 
-/// Earthy, calm palette: forest, clay, cream and a little gold.
-/// Deliberately not the usual blue-purple wellness aesthetic.
+/// Cream paper, deep forest and a restrained clay accent — the flat, editorial
+/// palette used across the approved Iwosan screen pack.
 abstract final class AppColors {
-  static const forest = Color(0xFF17452F);
-  static const forestDeep = Color(0xFF0C2A1E);
-  static const forestSoft = Color(0xFFE2EEE5);
+  static const forest = Color(0xFF1E4D3B);
+  static const forestDeep = Color(0xFF123326);
+  static const forestSoft = Color(0xFFE7EFE9);
   static const sage = Color(0xFF7FA98F);
   static const sageLight = Color(0xFFC0D8C7);
-  static const sageSoft = Color(0xFFECF4EE);
-  static const cream = Color(0xFFFBF4E6);
-  static const paper = Color(0xFFFFFCF5);
+  static const sageSoft = Color(0xFFEEF4EF);
+  static const cream = Color(0xFFF7F3E8);
+  static const paper = Color(0xFFFFFFFF);
   static const clay = Color(0xFFA0522F);
   static const claySoft = Color(0xFFF8E6D8);
-  static const gold = Color(0xFFDFAE52);
+  static const gold = Color(0xFFC9A227);
   static const goldSoft = Color(0xFFF7E9C9);
-  static const ink = Color(0xFF14241B);
-  static const body = Color(0xFF4B5F54);
-  static const muted = Color(0xFF56685D);
-  static const line = Color(0xFFE7DFCF);
+  static const ink = Color(0xFF1B2A22);
+  static const body = Color(0xFF56665C);
+  static const muted = Color(0xFF7B8A80);
+  static const line = Color(0xFFE4DFD2);
   static const danger = Color(0xFFB3453C);
-  static const dangerSoft = Color(0xFFF9E9E6);
+  static const dangerSoft = Color(0xFFFBEDEA);
   static const amber = Color(0xFF8A5C18);
   static const amberSoft = Color(0xFFFCF2DF);
   static const success = Color(0xFF2F7554);
@@ -54,27 +54,26 @@ abstract final class AppColors {
 }
 
 abstract final class AppGradients {
-  /// Primary action gradient. Used sparingly so it keeps its weight.
+  /// Primary action surface. Kept flat to match the approved screen pack.
   static const button = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF2E7054), Color(0xFF17452F)],
+    colors: [AppColors.forest, AppColors.forest],
   );
 
-  /// Deep brand panel used on onboarding and hero surfaces.
+  /// Deep brand panel, retained for the wordmark and rare dark surfaces.
   static const forest = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF225C44), Color(0xFF143E2D), Color(0xFF0B2A1E)],
-    stops: [0.0, 0.55, 1.0],
+    colors: [AppColors.forest, AppColors.forestDeep],
   );
 
-  /// Very light wash behind every app screen.
+  /// A barely-there paper wash behind the app. The pack reads as one calm
+  /// cream field, so the variation stays within a few points of lightness.
   static const screen = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0xFFF7EFDF), Color(0xFFFBF6EA), Color(0xFFFFFCF5)],
-    stops: [0.0, 0.45, 1.0],
+    colors: [Color(0xFFF9F5EC), AppColors.cream],
   );
 }
 
@@ -139,15 +138,35 @@ class AppPageTransitionsBuilder extends PageTransitionsBuilder {
 
 abstract final class AppTheme {
   static const List<FontVariation> _displayVariations = [
-    FontVariation('wght', 600),
-    FontVariation('opsz', 72),
+    FontVariation('wght', 700),
   ];
 
+  /// Screen headings follow the approved design pack: a tight, confident
+  /// grotesque rather than an editorial serif.
   static TextStyle display(
     double size, {
-    double height = 1.08,
+    double height = 1.15,
+    FontWeight weight = FontWeight.w700,
+    double letterSpacing = -0.4,
+    Color color = AppColors.ink,
+  }) {
+    return TextStyle(
+      fontFamily: 'Manrope',
+      fontSize: size,
+      height: height,
+      fontWeight: weight,
+      letterSpacing: letterSpacing,
+      color: color,
+      fontVariations: _displayVariations,
+    );
+  }
+
+  /// Reserved for the wordmark, where the serif voice is part of the brand.
+  static TextStyle brand(
+    double size, {
+    double height = 1,
     FontWeight weight = FontWeight.w600,
-    double letterSpacing = -0.8,
+    double letterSpacing = -0.4,
     Color color = AppColors.ink,
   }) {
     return TextStyle(
@@ -157,7 +176,10 @@ abstract final class AppTheme {
       fontWeight: weight,
       letterSpacing: letterSpacing,
       color: color,
-      fontVariations: _displayVariations,
+      fontVariations: const [
+        FontVariation('wght', 600),
+        FontVariation('opsz', 72),
+      ],
     );
   }
 
@@ -209,12 +231,12 @@ abstract final class AppTheme {
         );
 
     final textTheme = TextTheme(
-      displayLarge: display(56, height: 1.02, letterSpacing: -1.6),
-      displayMedium: display(44, height: 1.05, letterSpacing: -1.2),
-      displaySmall: display(36, height: 1.08, letterSpacing: -0.9),
-      headlineLarge: display(32, height: 1.1, letterSpacing: -0.7),
-      headlineMedium: display(28, height: 1.12, letterSpacing: -0.5),
-      headlineSmall: display(24, height: 1.15, letterSpacing: -0.3),
+      displayLarge: display(48, height: 1.05, letterSpacing: -1.2),
+      displayMedium: display(40, height: 1.08, letterSpacing: -0.9),
+      displaySmall: display(32, height: 1.1, letterSpacing: -0.6),
+      headlineLarge: display(28, height: 1.15, letterSpacing: -0.4),
+      headlineMedium: display(24, height: 1.18, letterSpacing: -0.3),
+      headlineSmall: display(21, height: 1.2, letterSpacing: -0.2),
       titleLarge: sans(
         20,
         weight: FontWeight.w700,
@@ -273,28 +295,28 @@ abstract final class AppTheme {
         labelStyle: sans(14, color: AppColors.body),
         helperStyle: sans(12, color: AppColors.muted),
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 18,
+          horizontal: 16,
+          vertical: 16,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: AppColors.line),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: AppColors.line),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.forest, width: 1.6),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.forest, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: AppColors.danger),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.danger, width: 1.6),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.danger, width: 1.5),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -304,22 +326,14 @@ abstract final class AppTheme {
               foregroundColor: AppColors.paper,
               disabledBackgroundColor: AppColors.line,
               disabledForegroundColor: AppColors.muted,
-              minimumSize: const Size.fromHeight(54),
+              minimumSize: const Size.fromHeight(52),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(12),
               ),
               textStyle: sans(15, weight: FontWeight.w700),
-              elevation: 1,
-              shadowColor: AppColors.forestDeep.withValues(alpha: 0.20),
+              elevation: 0,
             ).copyWith(
-              elevation: WidgetStateProperty.resolveWith((states) {
-                if (states.contains(WidgetState.pressed)) return 0;
-                if (states.contains(WidgetState.hovered) ||
-                    states.contains(WidgetState.focused)) {
-                  return 3;
-                }
-                return 1;
-              }),
+              elevation: const WidgetStatePropertyAll(0),
             ),
       ),
       textButtonTheme: TextButtonThemeData(

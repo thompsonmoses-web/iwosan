@@ -453,6 +453,84 @@ String scoreShiftLabel(WeeklyReview review, IntakeRecord intake) {
   return 'Your answers look about the same as they did at intake.';
 }
 
+/// A private, non-diagnostic 0–100 summary for the PRD's wellbeing metric.
+///
+/// It combines the two screening totals with recent mood. It is deliberately
+/// shown as a trend, never as a clinical result, and the raw questionnaire
+/// answers remain the source of truth.
+class WellbeingSnapshot {
+  const WellbeingSnapshot({
+    required this.baseline,
+    required this.current,
+    required this.hasReview,
+    required this.reliableImprovement,
+    required this.reliableChange,
+  });
+
+  final int baseline;
+  final int current;
+  final bool hasReview;
+  final bool reliableImprovement;
+
+  /// The PHQ-9 or GAD-7 change that meets the PRD's reliable-change rule.
+  final bool reliableChange;
+
+  int get delta => current - baseline;
+}
+
+WellbeingSnapshot wellbeingSnapshot({
+  required IntakeRecord intake,
+  required Iterable<WeeklyReview> reviews,
+  required Iterable<DailyCheckIn> checkIns,
+}) {
+  final sortedReviews = reviews.toList()
+    ..sort((a, b) => a.week.compareTo(b.week));
+  final latest = sortedReviews.isEmpty ? null : sortedReviews.last;
+  final recent = checkInsInLastDays(checkIns, 7);
+  final mood = averageMood(recent);
+  final baseline = _wellbeingScore(
+    phq9: intake.phq9Score,
+    gad7: intake.gad7Score,
+    mood: null,
+  );
+  final current = latest == null
+      ? _wellbeingScore(
+          phq9: intake.phq9Score,
+          gad7: intake.gad7Score,
+          mood: mood,
+        )
+      : _wellbeingScore(
+          phq9: latest.phq9Score,
+          gad7: latest.gad7Score,
+          mood: mood,
+        );
+  final reliableImprovement = latest != null &&
+      (intake.phq9Score - latest.phq9Score >= 5 ||
+          intake.gad7Score - latest.gad7Score >= 4);
+  final reliableChange = latest != null &&
+      ((intake.phq9Score - latest.phq9Score).abs() >= 5 ||
+          (intake.gad7Score - latest.gad7Score).abs() >= 4);
+  return WellbeingSnapshot(
+    baseline: baseline,
+    current: current,
+    hasReview: latest != null,
+    reliableImprovement: reliableImprovement,
+    reliableChange: reliableChange,
+  );
+}
+
+int _wellbeingScore({
+  required int phq9,
+  required int gad7,
+  required double? mood,
+}) {
+  final moodValue = mood == null ? 3.0 : mood.clamp(1, 5);
+  final moodLift = ((moodValue - 1) / 4).clamp(0.0, 1.0);
+  final burden = (phq9 / 27) * 55 + (gad7 / 21) * 30;
+  final score = 100 - burden - (1 - moodLift) * 15;
+  return score.round().clamp(0, 100);
+}
+
 T _byKey<T>(
   List<T> values,
   Object? raw,

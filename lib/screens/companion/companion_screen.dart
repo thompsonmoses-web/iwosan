@@ -4,13 +4,17 @@ import '../../core/theme.dart';
 import '../../models/companion_engine.dart';
 import '../../models/daily_loop.dart';
 import '../../models/intake.dart';
+import '../../models/mission_library.dart';
 import '../../state/app_scope.dart';
+import '../../widgets/botanical_art.dart';
 import '../../widgets/brand.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/page.dart';
+import '../../widgets/practice_sheet.dart';
 import '../../widgets/safety_note.dart';
 import '../../widgets/soft_card.dart';
 import '../../widgets/tag.dart';
+import '../../widgets/visual_motifs.dart';
 import '../crisis/crisis_screen.dart';
 
 const _starterPrompts = [
@@ -202,6 +206,50 @@ class _CompanionScreenState extends State<CompanionScreen> {
         .push<void>(MaterialPageRoute(builder: (_) => const CrisisScreen()));
   }
 
+  Future<void> _startPractice(PathMission mission) async {
+    final completed = await showPracticeSheet(context, mission: mission);
+    if (completed != true || !mounted) return;
+
+    final state = AppScope.of(context);
+    final today = dayKeyFor(DateTime.now());
+    final existing = state.missionRecordForDay(today);
+    final activeWeek = unlockedWeek(
+      state.missionRecords.values,
+      state.weeklyReviews,
+    );
+    final sameMission =
+        existing != null &&
+        (existing.missionId == mission.id ||
+            existing.baseMissionId == mission.id);
+    final canRecord =
+        mission.week == activeWeek && (existing == null || sameMission);
+
+    if (canRecord) {
+      await state.saveMissionRecord(
+        DayMissionRecord(
+          dayKey: today,
+          missionId: mission.id,
+          baseMissionId: existing?.baseMissionId ?? mission.id,
+          week: mission.week,
+          status: MissionStatus.done,
+          updatedAt: DateTime.now(),
+        ),
+      );
+    }
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          canRecord
+              ? 'Practice saved. That counts.'
+              : 'Practice saved. This one sits outside today’s path step.',
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   void _showBoundaries(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
@@ -265,14 +313,9 @@ class _CompanionScreenState extends State<CompanionScreen> {
     final intake = state.intake;
 
     final header = PageHeader(
+      eyebrow: 'Bounded AI support',
       title: 'Companion',
       subtitle: 'A bounded, private space to think out loud.',
-      trailing: const Tag(
-        text: 'Rule-based demo',
-        icon: Icons.chat_bubble_outline_rounded,
-        color: AppColors.forest,
-        background: AppColors.sageSoft,
-      ),
     );
 
     return LayoutBuilder(
@@ -299,9 +342,15 @@ class _CompanionScreenState extends State<CompanionScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _buildChatCard(context, intake),
+                        FadeSlideIn(
+                          delay: AppMotion.stagger(1),
+                          child: _buildChatCard(context, intake),
+                        ),
                         const SizedBox(height: 16),
-                        _buildSupportStack(context, intake),
+                        FadeSlideIn(
+                          delay: AppMotion.stagger(2),
+                          child: _buildSupportStack(context, intake),
+                        ),
                       ],
                     ),
                   ),
@@ -325,17 +374,23 @@ class _CompanionScreenState extends State<CompanionScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Expanded(
-                          child: _buildChatCard(context, intake, fill: true),
+                          child: FadeSlideIn(
+                            delay: AppMotion.stagger(1),
+                            child: _buildChatCard(context, intake, fill: true),
+                          ),
                         ),
                         const SizedBox(width: 22),
                         SizedBox(
                           width: 300,
-                          child: _CompanionSidePanel(
-                            hasIntake: intake != null,
-                            fill: true,
-                            onOpenSupport: _openSupport,
-                            onShowBoundaries: () => _showBoundaries(context),
-                            onClearConversation: _clearConversation,
+                          child: FadeSlideIn(
+                            delay: AppMotion.stagger(2),
+                            child: _CompanionSidePanel(
+                              hasIntake: intake != null,
+                              fill: true,
+                              onOpenSupport: _openSupport,
+                              onShowBoundaries: () => _showBoundaries(context),
+                              onClearConversation: _clearConversation,
+                            ),
                           ),
                         ),
                       ],
@@ -446,6 +501,7 @@ class _CompanionScreenState extends State<CompanionScreen> {
                     intake: intake,
                     onOpenPath: widget.onOpenPath,
                     onOpenSupport: _openSupport,
+                    onStartPractice: _startPractice,
                   ),
                 ),
               if (_typing)
@@ -503,8 +559,8 @@ class _CompanionScreenState extends State<CompanionScreen> {
                 );
                 return Row(
                   children: [
-                    const BrandMark(size: 30),
-                    const SizedBox(width: 10),
+                    const CompanionGlow(size: 46, child: BrandMark(size: 30)),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -612,20 +668,8 @@ class _CompanionScreenState extends State<CompanionScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: AppColors.sageSoft,
-              borderRadius: BorderRadius.circular(15),
-            ),
-            child: const Icon(
-              Icons.lock_outline_rounded,
-              size: 21,
-              color: AppColors.forest,
-            ),
-          ),
-          const SizedBox(height: 14),
+          BotanicalArt(scene: BotanicalScene.companion, width: 104),
+          const SizedBox(height: 10),
           Text(
             'The companion opens after intake.',
             style: AppTheme.sans(
@@ -1023,12 +1067,14 @@ class _ChatBubble extends StatelessWidget {
     required this.intake,
     required this.onOpenPath,
     required this.onOpenSupport,
+    required this.onStartPractice,
   });
 
   final _ChatMessage message;
   final IntakeRecord intake;
   final VoidCallback onOpenPath;
   final VoidCallback onOpenSupport;
+  final ValueChanged<PathMission> onStartPractice;
 
   String _boundaryLabel(CompanionBoundary boundary) {
     return switch (boundary) {
@@ -1051,7 +1097,7 @@ class _ChatBubble extends StatelessWidget {
           margin: const EdgeInsets.only(bottom: 12, left: 44),
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
           decoration: const BoxDecoration(
-            gradient: AppGradients.button,
+            color: AppColors.forest,
             borderRadius: BorderRadius.only(
               topLeft: Radius.circular(16),
               topRight: Radius.circular(16),
@@ -1107,41 +1153,75 @@ class _ChatBubble extends StatelessWidget {
               ),
             ),
             if (mission != null) ...[
-              const SizedBox(height: 9),
-              InkWell(
-                onTap: onOpenPath,
-                borderRadius: BorderRadius.circular(10),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 7,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.paper.withValues(alpha: 0.7),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.line),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.alt_route_rounded,
-                        size: 13,
-                        color: AppColors.forest,
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          'Try on your path: ${mission.title}',
-                          style: AppTheme.sans(
-                            10.5,
-                            weight: FontWeight.w700,
-                            color: AppColors.forest,
-                          ),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
+                decoration: BoxDecoration(
+                  color: AppColors.paper.withValues(alpha: 0.72),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.line),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    InkWell(
+                      onTap: onOpenPath,
+                      borderRadius: BorderRadius.circular(8),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.alt_route_rounded,
+                              size: 14,
+                              color: AppColors.forest,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                'Try on your path: ${mission.title}',
+                                style: AppTheme.sans(
+                                  10.5,
+                                  weight: FontWeight.w700,
+                                  color: AppColors.forest,
+                                ),
+                              ),
+                            ),
+                            const Icon(
+                              Icons.chevron_right_rounded,
+                              size: 16,
+                              color: AppColors.muted,
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        FilledButton.icon(
+                          onPressed: () => onStartPractice(mission),
+                          icon: const Icon(Icons.play_arrow_rounded, size: 16),
+                          label: const Text('Start this practice'),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 38),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            textStyle: AppTheme.sans(
+                              10.5,
+                              weight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          '${mission.minutes} min · guided',
+                          style: AppTheme.sans(10, color: AppColors.muted),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ],

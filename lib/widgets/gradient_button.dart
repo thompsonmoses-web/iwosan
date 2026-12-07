@@ -47,23 +47,14 @@ class _GradientButtonState extends State<GradientButton> {
               duration: AppMotion.of(context, AppMotion.standard),
               child: Container(
                 width: double.infinity,
-                constraints: const BoxConstraints(minHeight: 56),
+                constraints: const BoxConstraints(minHeight: 52),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 18,
                   vertical: 14,
                 ),
                 decoration: BoxDecoration(
-                  gradient: AppGradients.button,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: _enabled
-                      ? [
-                          BoxShadow(
-                            color: AppColors.forest.withValues(alpha: 0.22),
-                            blurRadius: 24,
-                            offset: const Offset(0, 10),
-                          ),
-                        ]
-                      : null,
+                  color: AppColors.forest,
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Center(
                   child: widget.loading

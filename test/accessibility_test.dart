@@ -89,6 +89,99 @@ void main() {
     }
   });
 
+  testWidgets('privacy and safety settings survive 200% text at 320px', (
+    tester,
+  ) async {
+    await pumpApp(tester, size: const Size(320, 740), textScale: 2);
+
+    await tester.tap(find.byIcon(Icons.person_outline_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Privacy & safety'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Privacy & safety'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Your controls.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('guided practice survives 200% text at 320px', (tester) async {
+    await pumpApp(tester, size: const Size(320, 740), textScale: 2);
+
+    await tester.ensureVisible(find.text('Start practice'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start practice'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Let the next thing\nwait.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.ensureVisible(find.text('I’m here'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('I’m here'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.ensureVisible(find.text('Continue to notice'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue to notice'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('care options survive 200% text at 320px', (tester) async {
+    await pumpApp(tester, size: const Size(320, 740), textScale: 2);
+
+    await tester.tap(find.byIcon(Icons.person_outline_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Care options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Care options'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Guided circles'), findsOneWidget);
+    expect(find.text('Therapist space'), findsOneWidget);
+    expect(find.text('Video therapy'), findsOneWidget);
+    expect(find.text('PILOT DESIGN · NOT LIVE'), findsNWidgets(3));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('therapist entry survives 200% text at 320px', (tester) async {
+    await pumpApp(
+      tester,
+      size: const Size(320, 740),
+      textScale: 2,
+      onboarded: false,
+    );
+
+    await tester.ensureVisible(find.text('For therapists'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('For therapists'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Join the therapist pilot.'), findsOneWidget);
+    expect(find.text('Applications are not open yet'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('therapist space survives 200% text at 320px', (tester) async {
+    await pumpApp(tester, size: const Size(320, 740), textScale: 2);
+
+    await tester.tap(find.byIcon(Icons.person_outline_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Care options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Care options'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Preview the space'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Preview the space'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Meet a therapist.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('companion uses the desktop support panel at 1440px', (
     tester,
   ) async {
@@ -139,6 +232,30 @@ void main() {
     await tester.tap(find.text('Good').first);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull, reason: 'mood selected');
+  });
+
+  testWidgets('check-in handoff survives 200% text at 320px', (tester) async {
+    final state = await pumpApp(
+      tester,
+      size: const Size(320, 740),
+      textScale: 2,
+    );
+    final now = DateTime.now();
+    await state.saveCheckIn(
+      DailyCheckIn(
+        dayKey: dayKeyFor(now),
+        mood: 3,
+        sleep: 3,
+        energy: 3,
+        trigger: CheckInTrigger.workStudy,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('check-in-next-step')), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('onboarding survives 200% text at 320px', (tester) async {

@@ -77,23 +77,22 @@ class PageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final desktop = MediaQuery.sizeOf(context).width >= 700;
-    final titleStyle = desktop
-        ? Theme.of(context).textTheme.headlineLarge!.copyWith(fontSize: 36)
-        : Theme.of(context).textTheme.headlineLarge;
+    final titleStyle = Theme.of(context).textTheme.headlineLarge!.copyWith(
+      fontSize: desktop ? 30 : 26,
+      height: 1.12,
+    );
     final heading = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const GoldRule(),
-        const SizedBox(height: 12),
         if (eyebrow != null) ...[
           SectionLabel(eyebrow!),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
         ],
         Text(title, style: titleStyle),
         const SizedBox(height: 7),
         Text(
           subtitle,
-          style: AppTheme.sans(14.5, color: AppColors.body, height: 1.5),
+          style: AppTheme.sans(14, color: AppColors.body, height: 1.5),
         ),
       ],
     );

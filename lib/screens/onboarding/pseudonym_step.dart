@@ -71,7 +71,7 @@ class _PseudonymStepState extends State<PseudonymStep> {
         const SizedBox(height: 14),
         Text(
           'What should\nwe call you?',
-          style: AppTheme.display(42, height: 1.02, letterSpacing: -1.2),
+          style: AppTheme.display(30, height: 1.08, letterSpacing: -0.8),
         ),
         const SizedBox(height: 16),
         Text(

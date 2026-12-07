@@ -14,6 +14,7 @@ import '../../widgets/soft_card.dart';
 import '../../widgets/warm_background.dart';
 import '../crisis/crisis_screen.dart';
 import 'intake_flow.dart';
+import 'track_choice_screen.dart';
 
 class WellnessMapScreen extends StatelessWidget {
   const WellnessMapScreen({super.key, this.justCompleted = false});
@@ -23,6 +24,123 @@ class WellnessMapScreen extends StatelessWidget {
   void _openSupport(BuildContext context) {
     Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const CrisisScreen()));
+  }
+
+  Future<void> _changeTrack(BuildContext context) async {
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => const TrackChoiceScreen(justCompleted: false),
+      ),
+    );
+  }
+
+  Future<void> _editGoals(BuildContext context) async {
+    final state = AppScope.of(context);
+    final intake = state.intake;
+    if (intake == null) return;
+    final controller = TextEditingController();
+    final selected = <String>{...intake.goals};
+    final result = await showDialog<Set<String>>(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            void addCustom() {
+              final value = controller.text.trim();
+              if (value.isEmpty) return;
+              if (selected.length >= 3) return;
+              setDialogState(() {
+                selected.add(value);
+                controller.clear();
+              });
+            }
+
+            return AlertDialog(
+              title: const Text('Edit your aims'),
+              content: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 460),
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Choose up to three. These are yours; change them '
+                        'whenever the season changes.',
+                        style: AppTheme.sans(
+                          12.5,
+                          color: AppColors.body,
+                          height: 1.5,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Wrap(
+                        spacing: 7,
+                        runSpacing: 7,
+                        children: [
+                          for (final goal in {
+                            ...intakeGoalOptions,
+                            ...selected,
+                          })
+                            FilterChip(
+                              label: Text(goal),
+                              selected: selected.contains(goal),
+                              onSelected: (value) {
+                                if (value && selected.length >= 3) return;
+                                setDialogState(() {
+                                  if (value) {
+                                    selected.add(goal);
+                                  } else {
+                                    selected.remove(goal);
+                                  }
+                                });
+                              },
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      TextField(
+                        controller: controller,
+                        textInputAction: TextInputAction.done,
+                        maxLength: 48,
+                        onSubmitted: (_) => addCustom(),
+                        decoration: InputDecoration(
+                          hintText: 'Add your own aim',
+                          counterText: '',
+                          suffixIcon: IconButton(
+                            onPressed: addCustom,
+                            tooltip: 'Add aim',
+                            icon: const Icon(Icons.add_rounded, size: 20),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${selected.length} of 3 chosen',
+                        style: AppTheme.sans(10.5, color: AppColors.muted),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.of(context).pop(selected),
+                  child: const Text('Save aims'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    controller.dispose();
+    if (result == null || !context.mounted) return;
+    await state.updateIntakeGoals(result.toList());
   }
 
   Future<void> _retake(BuildContext context) async {
@@ -77,6 +195,8 @@ class WellnessMapScreen extends StatelessWidget {
                   justCompleted: justCompleted,
                   onSupport: () => _openSupport(context),
                   onRetake: () => _retake(context),
+                  onEditGoals: () => _editGoals(context),
+                  onChangeTrack: () => _changeTrack(context),
                   onClose: () => Navigator.of(context).pop(),
                 ),
         ),
@@ -91,6 +211,8 @@ class _MapBody extends StatelessWidget {
     required this.justCompleted,
     required this.onSupport,
     required this.onRetake,
+    required this.onEditGoals,
+    required this.onChangeTrack,
     required this.onClose,
   });
 
@@ -98,6 +220,8 @@ class _MapBody extends StatelessWidget {
   final bool justCompleted;
   final VoidCallback onSupport;
   final VoidCallback onRetake;
+  final VoidCallback onEditGoals;
+  final VoidCallback onChangeTrack;
   final VoidCallback onClose;
 
   @override
@@ -194,7 +318,7 @@ class _MapBody extends StatelessWidget {
             },
           ),
           const SizedBox(height: 16),
-          _GoalsCard(goals: map.goals),
+          _GoalsCard(goals: map.goals, onEdit: onEditGoals),
           const SizedBox(height: 16),
           LayoutBuilder(
             builder: (context, constraints) {
@@ -226,11 +350,32 @@ class _MapBody extends StatelessWidget {
             icon: Icons.info_outline_rounded,
           ),
           const SizedBox(height: 20),
-          FilledButton.icon(
-            onPressed: onClose,
-            icon: const Icon(Icons.home_outlined, size: 18),
-            label: const Text('Return home'),
-          ),
+          if (justCompleted) ...[
+            FilledButton.icon(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        const TrackChoiceScreen(justCompleted: true),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.alt_route_rounded, size: 18),
+              label: const Text('Create my four-week path'),
+            ),
+            const SizedBox(height: 6),
+            Center(
+              child: TextButton(
+                onPressed: onClose,
+                child: const Text('Return home with the recommended track'),
+              ),
+            ),
+          ] else
+            FilledButton.icon(
+              onPressed: onClose,
+              icon: const Icon(Icons.home_outlined, size: 18),
+              label: const Text('Return home'),
+            ),
           const SizedBox(height: 8),
           Center(
             child: Wrap(
@@ -238,6 +383,11 @@ class _MapBody extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               spacing: 4,
               children: [
+                TextButton(
+                  onPressed: onChangeTrack,
+                  child: const Text('Change track'),
+                ),
+                Text('·', style: AppTheme.sans(13, color: AppColors.muted)),
                 TextButton(
                   onPressed: onRetake,
                   child: const Text('Retake intake'),
@@ -277,7 +427,7 @@ class _MapHero extends StatelessWidget {
     final intake = map.intake;
     final band = map.band;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(28),
+      borderRadius: BorderRadius.circular(20),
       child: Container(
         decoration: const BoxDecoration(gradient: AppGradients.forest),
         child: Stack(
@@ -301,13 +451,13 @@ class _MapHero extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+              padding: const EdgeInsets.fromLTRB(22, 22, 22, 22),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Icon(_bandIcon(band), size: 17, color: AppColors.gold),
+                      Icon(_bandIcon(band), size: 17, color: AppColors.sageLight),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -327,10 +477,10 @@ class _MapHero extends StatelessWidget {
                   Text(
                     map.headline,
                     style: AppTheme.display(
-                      38,
+                      34,
                       color: AppColors.paper,
-                      height: 1.02,
-                      letterSpacing: -1.1,
+                      height: 1.04,
+                      letterSpacing: -0.9,
                     ),
                   ),
                   const SizedBox(height: 13),
@@ -356,7 +506,7 @@ class _MapHero extends StatelessWidget {
                       ),
                       _HeroTag(
                         icon: Icons.alt_route_rounded,
-                        label: '${intake.recommendedTrack.shortLabel} track',
+                        label: '${intake.track.shortLabel} track',
                       ),
                       _HeroTag(
                         icon: Icons.schedule_rounded,
@@ -579,9 +729,10 @@ class _ListCard extends StatelessWidget {
 }
 
 class _GoalsCard extends StatelessWidget {
-  const _GoalsCard({required this.goals});
+  const _GoalsCard({required this.goals, required this.onEdit});
 
   final List<String> goals;
+  final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -594,8 +745,16 @@ class _GoalsCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const SectionLabel('Your aims'),
-              const Spacer(),
+              const Expanded(child: SectionLabel('Your aims')),
+              TextButton.icon(
+                onPressed: onEdit,
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, 32),
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                ),
+                icon: const Icon(Icons.edit_outlined, size: 14),
+                label: const Text('Edit'),
+              ),
               const Icon(
                 Icons.flag_outlined,
                 size: 17,
@@ -667,7 +826,7 @@ class _RhythmCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(9),
                 ),
                 child: Icon(
-                  _trackIcon(intake.recommendedTrack),
+                  _trackIcon(intake.track),
                   size: 15,
                   color: AppColors.forest,
                 ),
@@ -676,12 +835,12 @@ class _RhythmCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            intake.recommendedTrack.label,
+            intake.track.label,
             style: AppTheme.display(24, height: 1.1, letterSpacing: -0.4),
           ),
           const SizedBox(height: 4),
           Text(
-            intake.recommendedTrack.description,
+            intake.track.description,
             style: AppTheme.sans(11.5, color: AppColors.body, height: 1.5),
           ),
           const SizedBox(height: 14),
@@ -743,7 +902,7 @@ class _FirstWeekCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Three small missions. None of them is a test.',
+            'Three small practices. None of them is a test.',
             style: AppTheme.sans(11.5, color: AppColors.body),
           ),
           const SizedBox(height: 12),

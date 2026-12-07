@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:iwosan/app.dart';
+import 'package:iwosan/core/theme.dart';
+import 'package:iwosan/models/app_settings.dart';
 import 'package:iwosan/models/companion_engine.dart';
 import 'package:iwosan/models/consent_record.dart';
 import 'package:iwosan/models/daily_loop.dart';
@@ -13,6 +15,8 @@ import 'package:iwosan/models/journal_entry.dart';
 import 'package:iwosan/models/mission_library.dart';
 import 'package:iwosan/models/user_profile.dart';
 import 'package:iwosan/models/wellness_map.dart';
+import 'package:iwosan/screens/care/therapist_join_screen.dart';
+import 'package:iwosan/screens/panic/neutral_screen.dart';
 import 'package:iwosan/state/app_state.dart';
 import 'package:iwosan/widgets/page.dart';
 
@@ -150,9 +154,56 @@ void main() {
   testWidgets('shows the anonymous onboarding welcome', (tester) async {
     await pumpFreshApp(tester, size: const Size(390, 844));
 
-    expect(find.text('A quiet place\nto start.'), findsOneWidget);
-    expect(find.text('Begin privately'), findsOneWidget);
+    expect(find.text('Welcome'), findsOneWidget);
+    expect(find.text('Your way back to whole.'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('welcome-brain-background')),
+      findsOneWidget,
+    );
+    expect(find.text('Get started'), findsOneWidget);
+    expect(find.text('For therapists'), findsOneWidget);
+    expect(
+      find.text('No sign-up  ·  No real name  ·  Leave anytime'),
+      findsOneWidget,
+    );
     expect(find.text('Your real name is never required.'), findsOneWidget);
+  });
+
+  testWidgets('opens the therapist entry from welcome without onboarding', (
+    tester,
+  ) async {
+    await pumpFreshApp(tester, size: const Size(390, 844));
+
+    await tapVisible(tester, find.text('For therapists'));
+
+    expect(find.text('Join the therapist pilot.'), findsOneWidget);
+    expect(find.text('Applications are not open yet'), findsOneWidget);
+    expect(find.text('Applications not open yet'), findsOneWidget);
+    expect(find.text('Start application'), findsNothing);
+    expect(find.text('Get started'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shows the application action when a route is configured', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: const TherapistJoinScreen(
+          applicationUrl: 'https://example.com/therapist-application',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Start application'), findsOneWidget);
+    expect(find.text('Applications not open yet'), findsNothing);
+    final button = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Start application'),
+    );
+    expect(button.onPressed, isNotNull);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('completes onboarding and reaches the private home', (
@@ -160,7 +211,7 @@ void main() {
   ) async {
     final state = await pumpFreshApp(tester);
 
-    await tester.tap(find.text('Begin privately'));
+    await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
 
     expect(find.text('What should\nwe call you?'), findsOneWidget);
@@ -188,6 +239,8 @@ void main() {
     expect(state.profile?.hasRequiredConsents, isTrue);
     expect(find.textContaining('Still Water'), findsWidgets);
     expect(find.text('YOUR FOUR-WEEK PATH'), findsOneWidget);
+    expect(find.text('Cool the mind'), findsOneWidget);
+    expect(find.text('Send on WhatsApp'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -196,7 +249,7 @@ void main() {
   ) async {
     await pumpFreshApp(tester);
 
-    await tester.tap(find.text('Begin privately'));
+    await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Amber');
     await tester.pumpAndSettle();
@@ -244,7 +297,7 @@ void main() {
 
     await tester.tap(find.text('You'));
     await tester.pumpAndSettle();
-    expect(find.text('Privacy & consent'), findsOneWidget);
+    expect(find.text('PRIVACY & CONSENT'), findsOneWidget);
     expect(find.text('Terms of use'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -266,14 +319,18 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Breathe for 60s'));
-    await tester.pumpAndSettle();
+    // The orb drifts continuously, so settle the sheet animation manually
+    // instead of waiting for a frame stream that never ends.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.text('Box breathing'), findsOneWidget);
     expect(find.text('Begin'), findsOneWidget);
     expect(find.text('One minute for you'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Close'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Box breathing'), findsNothing);
   });
 
@@ -301,7 +358,7 @@ void main() {
 
     await tester.tap(find.text('You'));
     await tester.pumpAndSettle();
-    expect(find.text('Privacy & consent'), findsOneWidget);
+    expect(find.text('PRIVACY & CONSENT'), findsOneWidget);
     expect(find.text('Optional research'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -434,7 +491,7 @@ void main() {
       intake: sampleIntake(),
     );
 
-    await tapVisible(tester, find.text('Open my Wellness Map'));
+    await tapVisible(tester, find.text('View my map'));
     expect(find.textContaining('YOUR WELLNESS MAP'), findsOneWidget);
     expect(find.text('The weather you named'), findsOneWidget);
 
@@ -444,11 +501,11 @@ void main() {
 
     await tester.tap(find.text('Return home'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Your map is ready'), findsOneWidget);
+    expect(find.text('A little reminder'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('caps path progress at five completed steps', (tester) async {
+  testWidgets('caps path progress at five completed practices', (tester) async {
     final state = await pumpOnboardedApp(tester, intake: sampleIntake());
     for (var index = 0; index < 6; index++) {
       final missionId = 'w1d${index + 1}';
@@ -470,7 +527,10 @@ void main() {
 
     expect(find.textContaining('6 of 5'), findsNothing);
     expect(find.text('5 / 5'), findsOneWidget);
-    expect(find.textContaining('All five steps are complete.'), findsOneWidget);
+    expect(
+      find.textContaining('All five practices are complete.'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -486,6 +546,26 @@ void main() {
 
     expect(find.text('Start with\nnoticing.'), findsOneWidget);
     expect(find.text('Open my Wellness Map'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('starts today’s practice from the path', (tester) async {
+    final state = await pumpOnboardedApp(tester, intake: sampleIntake());
+
+    await tester.tap(find.text('Path'));
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.text('Start practice'));
+    expect(find.text('Let the next thing\nwait.'), findsOneWidget);
+
+    await tapVisible(tester, find.text('I’m here'));
+    await tapVisible(tester, find.text('Continue to notice'));
+    await tapVisible(tester, find.text('A little lighter'));
+    await tapVisible(tester, find.text('Finish practice'));
+    await tapVisible(tester, find.text('Carry on'));
+
+    final today = dayKeyFor(DateTime.now());
+    expect(state.missionRecords[today]!.status, MissionStatus.done);
+    expect(find.text('Practice saved. That counts.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -515,6 +595,11 @@ void main() {
     expect(first.trigger, CheckInTrigger.workStudy);
     expect(first.win, 'Asked for help when I needed it');
     expect(find.text('Checked in.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('check-in-next-step')), findsOneWidget);
+
+    await tapVisible(tester, find.byKey(const ValueKey('check-in-next-step')));
+    expect(find.text('Let the next thing\nwait.'), findsOneWidget);
+    await tapVisible(tester, find.byTooltip('Close').first);
 
     await tapVisible(tester, find.text('Edit check-in'));
     expect(find.text('A moment to\nupdate today.'), findsOneWidget);
@@ -546,7 +631,7 @@ void main() {
     expect(state.missionRecords[today]!.status, MissionStatus.done);
     expect(state.missionRecords[today]!.week, 1);
     expect(find.text('That counts.'), findsOneWidget);
-    expect(find.textContaining('Week 1 has 1 of 5 steps'), findsOneWidget);
+    expect(find.textContaining('Week 1 has 1 of 5 practices'), findsOneWidget);
 
     await tapVisible(tester, find.text('Undo'));
     expect(state.missionRecords, isEmpty);
@@ -561,6 +646,38 @@ void main() {
     expect(swapped.baseMissionId, 'w1d1');
     expect(swapped.missionId, isNot('w1d1'));
     expect(find.text('Mark done'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('guides a practice and keeps the reflection privately', (
+    tester,
+  ) async {
+    final state = await pumpOnboardedApp(tester, intake: sampleIntake());
+
+    await tapVisible(tester, find.text('Start practice'));
+    expect(find.text('Let the next thing\nwait.'), findsOneWidget);
+
+    await tapVisible(tester, find.text('I’m here'));
+    expect(find.text('Start one minute'), findsOneWidget);
+
+    await tapVisible(tester, find.text('Continue to notice'));
+    await tapVisible(tester, find.text('A little lighter'));
+    await tester.enterText(
+      find.byType(TextField).last,
+      'I breathed slower and noticed my shoulders.',
+    );
+    await tapVisible(tester, find.text('Finish practice'));
+
+    expect(find.text('You made a\nlittle room.'), findsOneWidget);
+    await tapVisible(tester, find.text('Carry on'));
+
+    final today = dayKeyFor(DateTime.now());
+    expect(state.missionRecords[today]!.status, MissionStatus.done);
+    expect(
+      state.journalEntries.single.body,
+      'I breathed slower and noticed my shoulders.',
+    );
+    expect(find.text('That counts.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -792,7 +909,7 @@ void main() {
   testWidgets('surfaces support on a red-band map', (tester) async {
     await pumpOnboardedApp(tester, intake: sampleIntake(item9: 2));
 
-    await tapVisible(tester, find.text('Open my Wellness Map'));
+    await tapVisible(tester, find.text('View my map'));
     expect(find.textContaining('Too much to carry'), findsOneWidget);
     expect(find.text('Talk to someone now'), findsOneWidget);
     expect(
@@ -1034,6 +1151,46 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('companion practice starts and records today’s step', (
+    tester,
+  ) async {
+    final state = await pumpOnboardedApp(tester, intake: sampleIntake());
+
+    await tester.tap(find.text('Companion'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('companion-input')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('companion-input')),
+      'I can’t sleep',
+    );
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.byKey(const Key('companion-send')));
+
+    await tapVisible(tester, find.text('Start this practice'));
+    expect(find.text('Let the next thing\nwait.'), findsOneWidget);
+
+    await tapVisible(tester, find.text('I’m here'));
+    await tapVisible(tester, find.text('Continue to notice'));
+    await tapVisible(tester, find.text('A little lighter'));
+    await tester.enterText(
+      find.byType(TextField).last,
+      'The room felt quieter after one minute.',
+    );
+    await tapVisible(tester, find.text('Finish practice'));
+    await tapVisible(tester, find.text('Carry on'));
+
+    final today = dayKeyFor(DateTime.now());
+    expect(state.missionRecords[today]!.missionId, 'w1d3');
+    expect(state.missionRecords[today]!.status, MissionStatus.done);
+    expect(
+      state.journalEntries.single.body,
+      'The room felt quieter after one minute.',
+    );
+    expect(find.text('Practice saved. That counts.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('keeps journal and companion usable at 320px wide', (
     tester,
   ) async {
@@ -1073,6 +1230,202 @@ void main() {
     );
     expect(heading, findsOneWidget);
     expect(tester.getSize(heading).height, lessThan(100));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('saves an intake draft and resumes where it stopped', (
+    tester,
+  ) async {
+    final state = await pumpOnboardedApp(tester, size: const Size(390, 844));
+
+    await tapVisible(tester, find.text('Start my intake'));
+    await tapVisible(tester, find.text('Begin my intake'));
+    await tapVisible(tester, find.text('Student'));
+    await tapVisible(tester, find.text('Continue'));
+    expect(find.text('Step 3 of 9'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Exit intake'));
+    await tester.pumpAndSettle();
+    expect(find.text('Leave your intake?'), findsOneWidget);
+    await tapVisible(tester, find.text('Leave and save'));
+
+    expect(state.hasIntakeDraft, isTrue);
+    expect(find.text('Resume my intake'), findsOneWidget);
+
+    await tapVisible(tester, find.text('Resume my intake'));
+    expect(find.text('Step 3 of 9'), findsOneWidget);
+    expect(find.text('Anxiety'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('path offers to resume a saved intake draft', (tester) async {
+    final state = await pumpOnboardedApp(tester);
+    await state.saveIntakeDraft({'step': 2, 'lifeStage': 'student'});
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Path').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Your map is\nwaiting.'), findsOneWidget);
+    expect(find.text('Resume my intake'), findsWidgets);
+    expect(find.text('Start my intake to unlock'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('confirms the starting track after the Wellness Map', (
+    tester,
+  ) async {
+    final state = await pumpOnboardedApp(tester);
+
+    await reachSafetyStep(tester, state);
+    await tapVisible(tester, find.text('I feel safe right now'));
+    await tapVisible(tester, find.text('Review my answers'));
+    await tapVisible(tester, find.text('Build my Wellness Map'));
+    await tapVisible(tester, find.text('Create my four-week path'));
+
+    expect(find.text('Choose your\ntrack.'), findsOneWidget);
+    await tapVisible(tester, find.text('Working professional'));
+    await tapVisible(tester, find.text('Start my four-week path'));
+
+    expect(state.intake?.track, Track.professional);
+    expect(state.intake?.trackChangedAt, isNotNull);
+    expect(find.text('A little reminder'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('sets a PIN, locks the whole app and unlocks it', (tester) async {
+    final state = await pumpOnboardedApp(tester);
+
+    await tester.tap(find.text('You').first);
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.text('Privacy & safety'));
+    expect(find.text('Your controls.'), findsOneWidget);
+
+    await tapVisible(tester, find.text('Session lock'));
+    expect(find.text('Set a session PIN'), findsOneWidget);
+    final pinFields = find.byType(TextField);
+    expect(pinFields, findsNWidgets(2));
+    await tester.enterText(pinFields.at(0), '1234');
+    await tester.enterText(pinFields.at(1), '1234');
+    await tapVisible(tester, find.text('Save PIN'));
+
+    expect(state.settings.sessionLockEnabled, isTrue);
+    expect(state.settings.hasPin, isTrue);
+
+    await tapVisible(tester, find.text('Lock now'));
+    expect(find.text('Your space is\nlocked.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '0000');
+    await tapVisible(tester, find.text('Unlock'));
+    expect(find.text('That PIN did not match.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '1234');
+    await tapVisible(tester, find.text('Unlock'));
+    expect(find.text('Your controls.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shows a saved emergency contact on the crisis screen', (
+    tester,
+  ) async {
+    final state = await pumpOnboardedApp(tester);
+    await state.updateSettings(
+      state.settings.copyWith(
+        emergencyContactName: 'Ada',
+        emergencyContactPhone: '+234 800 000 0000',
+        emergencyContactConsent: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tapVisible(tester, find.text('Support now'));
+    expect(find.text('Your emergency contact'), findsOneWidget);
+    expect(find.text('Ada'), findsOneWidget);
+    expect(find.text('Call Ada'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shows gated care options without a fake session', (
+    tester,
+  ) async {
+    await pumpOnboardedApp(tester, intake: sampleIntake());
+
+    await tester.tap(find.text('You').first);
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.text('Care options'));
+
+    expect(find.text('Guided circles'), findsOneWidget);
+    expect(find.text('Therapist space'), findsOneWidget);
+    expect(find.text('Video therapy'), findsOneWidget);
+    expect(find.text('PILOT DESIGN · NOT LIVE'), findsNWidgets(3));
+    expect(find.textContaining('Not open in this build.'), findsNWidgets(2));
+    expect(find.textContaining('No DMs'), findsOneWidget);
+    expect(find.text('Start session'), findsNothing);
+
+    await tapVisible(tester, find.widgetWithText(FilledButton, 'Open support'));
+    expect(find.text('YOU DESERVE SUPPORT'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('opens the therapist space preview without a booking flow', (
+    tester,
+  ) async {
+    await pumpOnboardedApp(tester, intake: sampleIntake());
+
+    await tester.tap(find.text('You').first);
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.text('Care options'));
+    await tapVisible(tester, find.text('Preview the space'));
+
+    expect(find.text('Meet a therapist.'), findsOneWidget);
+    expect(find.text('Sample therapist A'), findsOneWidget);
+    expect(find.text('For therapists'), findsOneWidget);
+    expect(
+      find.textContaining('No therapist is bookable in this build.'),
+      findsOneWidget,
+    );
+
+    await tapVisible(tester, find.text('Join the pilot'));
+    expect(find.text('Join the therapist pilot.'), findsOneWidget);
+    expect(find.text('Applications are not open yet'), findsOneWidget);
+    expect(find.text('Applications not open yet'), findsOneWidget);
+    expect(find.text('Start application'), findsNothing);
+    await tapVisible(tester, find.text('Back'));
+    expect(find.text('Meet a therapist.'), findsOneWidget);
+
+    expect(find.text('Start session'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shows opted-in reminders on home and respects the copy', (
+    tester,
+  ) async {
+    final state = await pumpOnboardedApp(tester);
+    await state.updateSettings(state.settings.copyWith(checkInReminder: true));
+    await tester.pumpAndSettle();
+
+    expect(find.text('A GENTLE REMINDER'), findsOneWidget);
+    expect(find.textContaining('A check-in is waiting'), findsOneWidget);
+    expect(find.textContaining('guilt'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('quick exit uses the configured blank destination', (
+    tester,
+  ) async {
+    final state = await pumpOnboardedApp(tester);
+    await state.updateSettings(
+      state.settings.copyWith(
+        quickExitDestination: QuickExitDestination.blankPage,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tapVisible(tester, find.text('Quick exit'));
+    final neutral = find.byType(NeutralScreen);
+    expect(neutral, findsOneWidget);
+    expect(tester.widget<NeutralScreen>(neutral).blank, isTrue);
+    expect(find.text('A little reminder'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

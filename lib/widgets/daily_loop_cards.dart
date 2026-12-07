@@ -5,8 +5,9 @@ import '../models/daily_loop.dart';
 import '../models/intake.dart';
 import 'page.dart';
 import 'soft_card.dart';
+import 'visual_motifs.dart';
 
-/// The two daily actions: a sixty-second check-in and one small mission.
+/// The two daily actions: a sixty-second check-in and one small practice.
 class DailyLoopSection extends StatelessWidget {
   const DailyLoopSection({
     super.key,
@@ -20,6 +21,7 @@ class DailyLoopSection extends StatelessWidget {
     required this.trendCheckIns,
     required this.trendInsight,
     required this.onCheckIn,
+    required this.onStartPractice,
     required this.onDoneMission,
     required this.onSkipMission,
     required this.onSwapMission,
@@ -41,6 +43,7 @@ class DailyLoopSection extends StatelessWidget {
   final List<DailyCheckIn> trendCheckIns;
   final String trendInsight;
   final VoidCallback onCheckIn;
+  final VoidCallback onStartPractice;
   final VoidCallback onDoneMission;
   final VoidCallback onSkipMission;
   final VoidCallback onSwapMission;
@@ -58,6 +61,8 @@ class DailyLoopSection extends StatelessWidget {
         final wide = constraints.maxWidth >= 720;
         final checkInCard = CheckInCard(
           checkIn: checkIn,
+          nextMission: mission,
+          onStartNext: onStartPractice,
           onCheckIn: onCheckIn,
           onOpenTrend: onOpenTrend,
           onOpenJournal: onOpenJournal,
@@ -69,6 +74,7 @@ class DailyLoopSection extends StatelessWidget {
           record: missionRecord,
           weekDone: weekDone,
           nextWeekStartsTomorrow: nextWeekStartsTomorrow,
+          onStartPractice: onStartPractice,
           onDone: onDoneMission,
           onSkip: onSkipMission,
           onSwap: onSwapMission,
@@ -99,11 +105,15 @@ class CheckInCard extends StatelessWidget {
     required this.checkIn,
     required this.onCheckIn,
     required this.onOpenTrend,
+    this.nextMission,
+    this.onStartNext,
     this.onOpenJournal,
     this.hasJournalToday = false,
   });
 
   final DailyCheckIn? checkIn;
+  final PathMission? nextMission;
+  final VoidCallback? onStartNext;
   final VoidCallback onCheckIn;
   final VoidCallback onOpenTrend;
   final VoidCallback? onOpenJournal;
@@ -113,7 +123,7 @@ class CheckInCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final entry = checkIn;
     return SoftCard(
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.all(18),
       color: entry == null ? AppColors.paper : AppColors.sageSoft,
       borderColor: entry == null
           ? AppColors.line
@@ -121,22 +131,11 @@ class CheckInCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Expanded(child: SectionLabel('Today · 60 seconds')),
-              Icon(
-                entry == null
-                    ? Icons.mood_outlined
-                    : Icons.check_circle_outline_rounded,
-                size: 17,
-                color: AppColors.forest,
-              ),
-            ],
-          ),
+          const SectionLabel('Today’s check-in'),
           const SizedBox(height: 11),
           Text(
             entry == null ? 'How is today,\nreally?' : 'Checked in.',
-            style: AppTheme.display(26, height: 1.06, letterSpacing: -0.5),
+            style: AppTheme.display(20, height: 1.06, letterSpacing: -0.5),
           ),
           const SizedBox(height: 7),
           if (entry == null)
@@ -166,6 +165,10 @@ class CheckInCard extends StatelessWidget {
                 ).copyWith(fontStyle: FontStyle.italic),
               ),
             ],
+          ],
+          if (entry != null && nextMission != null && onStartNext != null) ...[
+            const SizedBox(height: 12),
+            _NextStepLink(mission: nextMission!, onTap: onStartNext!),
           ],
           const SizedBox(height: 15),
           Wrap(
@@ -266,6 +269,96 @@ class _MiniStat extends StatelessWidget {
   }
 }
 
+/// A compact bridge from a saved check-in to today's one recommended practice.
+///
+/// It is deliberately a link, not a second copy of the mission card: the
+/// detailed mission stays below (or beside) it, and this line makes the next
+/// step obvious at the moment someone has just checked in.
+class _NextStepLink extends StatelessWidget {
+  const _NextStepLink({required this.mission, required this.onTap});
+
+  final PathMission mission;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Start next practice: ${mission.title}',
+      excludeSemantics: true,
+      child: Material(
+        color: AppColors.paper.withValues(alpha: 0.82),
+        borderRadius: BorderRadius.circular(11),
+        child: InkWell(
+          key: const ValueKey('check-in-next-step'),
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(11),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(10, 9, 8, 9),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(color: AppColors.sage.withValues(alpha: 0.24)),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.play_circle_outline_rounded,
+                  size: 18,
+                  color: AppColors.forest,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'NEXT PRACTICE',
+                        style: AppTheme.sans(
+                          8.5,
+                          weight: FontWeight.w800,
+                          color: AppColors.forest,
+                          letterSpacing: 1.1,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        mission.title,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.sans(
+                          11.5,
+                          weight: FontWeight.w700,
+                          color: AppColors.forestDeep,
+                          height: 1.35,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        '${mission.minutesLabel} · ${mission.kind.shortLabel}',
+                        style: AppTheme.sans(
+                          9.5,
+                          color: AppColors.muted,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                const Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 15,
+                  color: AppColors.forest,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class DailyMissionCard extends StatelessWidget {
   const DailyMissionCard({
     super.key,
@@ -274,6 +367,7 @@ class DailyMissionCard extends StatelessWidget {
     required this.record,
     required this.weekDone,
     required this.nextWeekStartsTomorrow,
+    required this.onStartPractice,
     required this.onDone,
     required this.onSkip,
     required this.onSwap,
@@ -286,6 +380,7 @@ class DailyMissionCard extends StatelessWidget {
   final DayMissionRecord? record;
   final int weekDone;
   final bool nextWeekStartsTomorrow;
+  final VoidCallback onStartPractice;
   final VoidCallback onDone;
   final VoidCallback onSkip;
   final VoidCallback onSwap;
@@ -312,12 +407,12 @@ class DailyMissionCard extends StatelessWidget {
             const SizedBox(height: 11),
             Text(
               'Week $week is open.',
-              style: AppTheme.display(26, height: 1.06, letterSpacing: -0.5),
+              style: AppTheme.display(20, height: 1.06, letterSpacing: -0.5),
             ),
             const SizedBox(height: 7),
             Text(
-              'You have done what today could hold. The first step of the new '
-              'week can wait for tomorrow — there is no streak to protect.',
+              'You have done what today could hold. The first practice of the '
+              'new week can wait for tomorrow — there is no streak to protect.',
               style: AppTheme.sans(12.5, color: AppColors.body, height: 1.5),
             ),
             const SizedBox(height: 14),
@@ -350,7 +445,7 @@ class DailyMissionCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Expanded(child: SectionLabel('Today’s step')),
+                const Expanded(child: SectionLabel('Today’s practice')),
                 _StatusPill(
                   icon: Icons.check_rounded,
                   label: 'Saved',
@@ -359,10 +454,12 @@ class DailyMissionCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 11),
+            const SizedBox(height: 6),
+            const Center(child: BloomMotif(size: 54)),
+            const SizedBox(height: 6),
             Text(
               'That counts.',
-              style: AppTheme.display(26, height: 1.06, letterSpacing: -0.5),
+              style: AppTheme.display(20, height: 1.06, letterSpacing: -0.5),
             ),
             const SizedBox(height: 6),
             Text(
@@ -377,10 +474,10 @@ class DailyMissionCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               stepsDone >= 5
-                  ? 'One small thing, kept. Week $week has all five steps '
+                  ? 'One small thing, kept. Week $week has all five practices '
                         'toward what comes next.'
                   : 'One small thing, kept. Week $week has $stepsDone of 5 '
-                        'steps toward what comes next.',
+                        'practices toward what comes next.',
               style: AppTheme.sans(11.5, color: AppColors.body, height: 1.45),
             ),
             const SizedBox(height: 10),
@@ -407,7 +504,7 @@ class DailyMissionCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Expanded(child: SectionLabel('Today’s step')),
+                const Expanded(child: SectionLabel('Today’s practice')),
                 _StatusPill(
                   icon: Icons.nights_stay_outlined,
                   label: 'Resting',
@@ -419,12 +516,12 @@ class DailyMissionCard extends StatelessWidget {
             const SizedBox(height: 11),
             Text(
               'Not today.\nThat is allowed.',
-              style: AppTheme.display(26, height: 1.06, letterSpacing: -0.5),
+              style: AppTheme.display(20, height: 1.06, letterSpacing: -0.5),
             ),
             const SizedBox(height: 7),
             Text(
               'We will keep tomorrow lighter. Nothing has been lost, and you '
-              'can come back to this step if it would help.',
+              'can come back to this practice if it would help.',
               style: AppTheme.sans(12.5, color: AppColors.body, height: 1.5),
             ),
             const SizedBox(height: 10),
@@ -457,12 +554,16 @@ class DailyMissionCard extends StatelessWidget {
     }
 
     return _MissionShell(
+      color: AppColors.sageSoft,
+      borderColor: AppColors.sageLight,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Expanded(child: SectionLabel('Week $week · Today’s step')),
+              Expanded(
+                child: SectionLabel('Today’s practice · ${step.minutesLabel}'),
+              ),
               _StatusPill(
                 icon: _kindIcon(step.kind),
                 label: step.kind.shortLabel,
@@ -474,31 +575,33 @@ class DailyMissionCard extends StatelessWidget {
           const SizedBox(height: 11),
           Text(
             step.title,
-            style: AppTheme.display(25, height: 1.08, letterSpacing: -0.4),
+            style: AppTheme.display(19, height: 1.08, letterSpacing: -0.4),
           ),
           const SizedBox(height: 7),
           Text(
             step.detail,
             style: AppTheme.sans(12.5, color: AppColors.body, height: 1.5),
           ),
+          const SizedBox(height: 7),
+          Text(
+            'A guided practice, not a task to tick off.',
+            style: AppTheme.sans(10.5, color: AppColors.muted),
+          ),
           const SizedBox(height: 9),
-          Row(
+          Wrap(
+            spacing: 6,
+            runSpacing: 0,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               const Icon(
                 Icons.schedule_rounded,
                 size: 13,
                 color: AppColors.muted,
               ),
-              const SizedBox(width: 5),
-              Expanded(
-                child: Text(
-                  '${step.minutesLabel}  ·  fits your day',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.sans(10.5, color: AppColors.muted),
-                ),
+              Text(
+                '${step.minutesLabel}  ·  fits your day',
+                style: AppTheme.sans(10.5, color: AppColors.muted),
               ),
-              const SizedBox(width: 4),
               TextButton(
                 onPressed: () => _showWhy(context, step),
                 style: TextButton.styleFrom(
@@ -507,7 +610,7 @@ class DailyMissionCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   textStyle: AppTheme.sans(11, weight: FontWeight.w700),
                 ),
-                child: const Text('Why this?'),
+                child: const Text('Why this helps'),
               ),
             ],
           ),
@@ -518,14 +621,24 @@ class DailyMissionCard extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               FilledButton.icon(
-                onPressed: onDone,
-                icon: const Icon(Icons.check_rounded, size: 17),
-                label: const Text('Mark done'),
+                onPressed: onStartPractice,
+                icon: const Icon(Icons.play_arrow_rounded, size: 17),
+                label: const Text('Start practice'),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size(0, 44),
                   padding: const EdgeInsets.symmetric(horizontal: 15),
                   textStyle: AppTheme.sans(12.5, weight: FontWeight.w700),
                 ),
+              ),
+              TextButton(
+                onPressed: onDone,
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.forest,
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 7),
+                  textStyle: AppTheme.sans(11.5, weight: FontWeight.w700),
+                ),
+                child: const Text('Mark done'),
               ),
               TextButton(
                 onPressed: onSkip,
@@ -569,7 +682,7 @@ class _MissionShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SoftCard(
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.all(18),
       color: color,
       borderColor: borderColor,
       child: child,
@@ -629,7 +742,7 @@ void _showWhy(BuildContext context, PathMission mission) {
   showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('Why this step?'),
+      title: const Text('Why this practice?'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

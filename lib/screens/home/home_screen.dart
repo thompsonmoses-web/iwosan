@@ -1,6 +1,5 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/format.dart';
 import '../../core/theme.dart';
@@ -9,10 +8,12 @@ import '../../models/intake.dart';
 import '../../models/mission_library.dart';
 import '../../models/wellness_map.dart';
 import '../../state/app_scope.dart';
+import '../../widgets/asset_motifs.dart';
 import '../../widgets/breathing_sheet.dart';
 import '../../widgets/daily_loop_cards.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/page.dart';
+import '../../widgets/practice_sheet.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/quick_exit.dart';
 import '../../widgets/soft_card.dart';
@@ -21,6 +22,11 @@ import '../daily/check_in_screen.dart';
 import '../daily/trend_sheet.dart';
 import '../intake/intake_flow.dart';
 import '../intake/wellness_map_screen.dart';
+
+const _mindVideoUrl = 'https://www.youtube.com/watch?v=wfDTp2GogaQ';
+const _mindVideoShareText =
+    'A 2-minute mindful breathing video from Every Mind Matters (NHS): '
+    '$_mindVideoUrl';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -46,8 +52,16 @@ class HomeScreen extends StatelessWidget {
   }
 
   Future<void> _openCheckIn(BuildContext context) async {
-    await Navigator.of(context)
+    final saved = await Navigator.of(context)
         .push(MaterialPageRoute<bool>(builder: (_) => const CheckInScreen()));
+    if (saved == true && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Check-in saved. Your next small step is ready.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   void _openTrend(BuildContext context) {
@@ -57,6 +71,49 @@ class HomeScreen extends StatelessWidget {
   void _openSupport(BuildContext context) {
     Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const CrisisScreen()));
+  }
+
+  Future<void> _openMindVideo(BuildContext context) async {
+    final uri = Uri.parse(_mindVideoUrl);
+    var opened = false;
+    try {
+      opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      opened = false;
+    }
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Could not open the video. Search “Every Mind Matters mindful '
+            'breathing” on YouTube.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  Future<void> _shareMindVideo(BuildContext context) async {
+    final uri = Uri.parse(
+      'https://wa.me/?text=${Uri.encodeComponent(_mindVideoShareText)}',
+    );
+    var opened = false;
+    try {
+      opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      opened = false;
+    }
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Could not open WhatsApp. Try the Watch button to open the video.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   Future<void> _recordMission(
@@ -76,6 +133,30 @@ class HomeScreen extends StatelessWidget {
         week: week,
         status: status,
         updatedAt: now,
+      ),
+    );
+  }
+
+  Future<void> _openPractice(
+    BuildContext context, {
+    required int week,
+    required PathMission mission,
+    required DayMissionRecord? record,
+  }) async {
+    final completed = await showPracticeSheet(context, mission: mission);
+    if (completed != true || !context.mounted) return;
+    await _recordMission(
+      context,
+      week: week,
+      mission: mission,
+      record: record,
+      status: MissionStatus.done,
+    );
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Practice saved. That counts.'),
+        behavior: SnackBarBehavior.floating,
       ),
     );
   }
@@ -138,6 +219,37 @@ class HomeScreen extends StatelessWidget {
             todayKey: todayKey,
             records: records,
           );
+    final reminderItems = <_ReminderItem>[];
+    final settings = state.settings;
+    if (settings.remindersActive && !settings.isQuietAt(now)) {
+      if (settings.checkInReminder && todayCheckIn == null) {
+        reminderItems.add(
+          const _ReminderItem(
+            icon: Icons.mood_outlined,
+            text: 'A check-in is waiting when you have a minute.',
+          ),
+        );
+      }
+      if (settings.missionReminder && currentMission != null) {
+        reminderItems.add(
+          const _ReminderItem(
+            icon: Icons.alt_route_rounded,
+            text: 'Today’s practice is ready. One is enough.',
+          ),
+        );
+      }
+      if (settings.weeklyReviewReminder &&
+          intake != null &&
+          weekHasReview(week) &&
+          state.weeklyReviewForWeek(week) == null) {
+        reminderItems.add(
+          _ReminderItem(
+            icon: Icons.calendar_today_outlined,
+            text: 'Week $week review is due when you feel ready.',
+          ),
+        );
+      }
+    }
 
     return AppPage(
       child: Column(
@@ -152,47 +264,46 @@ class HomeScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const GoldRule(),
-                      const SizedBox(height: 10),
                       SectionLabel(formatLongDate(now)),
                       const SizedBox(height: 8),
                       Text(
-                        '${timeGreeting(now)},',
-                        style: AppTheme.sans(
-                          14,
-                          weight: FontWeight.w600,
-                          color: AppColors.body,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        name,
+                        'Hello, $name',
                         style: AppTheme.display(
-                          34,
-                          height: 1.05,
-                          letterSpacing: -0.9,
+                          30,
+                          height: 1.08,
+                          letterSpacing: -0.8,
                         ),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(width: 16),
-                ProfileAvatar(initial: initial, size: 48, showRing: true),
+                ProfileAvatar(initial: initial, size: 44, showRing: false),
               ],
             ),
           ),
           const SizedBox(height: 26),
-          FadeSlideIn(
-            delay: AppMotion.stagger(1),
-            child: _HeroCard(
-              name: name,
-              intake: intake,
-              onStartIntake: () => _openIntake(context),
-              onOpenMap: () => _openMap(context),
-            ),
-          ),
-          const SizedBox(height: 22),
           if (intake != null) ...[
+            FadeSlideIn(
+              delay: AppMotion.stagger(1),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SectionLabel('Today’s loop'),
+                  const SizedBox(height: 7),
+                  Text(
+                    'Notice what is here. Practise one small thing. '
+                    'Let it count.',
+                    style: AppTheme.sans(
+                      13,
+                      color: AppColors.body,
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
             FadeSlideIn(
               delay: AppMotion.stagger(2),
               child: DailyLoopSection(
@@ -208,6 +319,14 @@ class HomeScreen extends StatelessWidget {
                 onCheckIn: () => _openCheckIn(context),
                 onOpenJournal: onOpenJournal,
                 hasJournalToday: hasJournalToday,
+                onStartPractice: currentMission == null
+                    ? () {}
+                    : () => _openPractice(
+                        context,
+                        week: week,
+                        mission: currentMission,
+                        record: todayRecord,
+                      ),
                 onDoneMission: currentMission == null
                     ? () {}
                     : () => _recordMission(
@@ -253,7 +372,52 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
             ],
+            const SizedBox(height: 18),
+            FadeSlideIn(
+              delay: AppMotion.stagger(3),
+              child: const SunriseBanner(height: 88),
+            ),
+            const SizedBox(height: 18),
+            FadeSlideIn(
+              delay: AppMotion.stagger(4),
+              child: _HeroCard(
+                intake: intake,
+                hasDraft: state.hasIntakeDraft,
+                onStartIntake: () => _openIntake(context),
+                onOpenMap: () => _openMap(context),
+              ),
+            ),
+          ] else ...[
+            FadeSlideIn(
+              delay: AppMotion.stagger(1),
+              child: _HeroCard(
+                intake: intake,
+                hasDraft: state.hasIntakeDraft,
+                onStartIntake: () => _openIntake(context),
+                onOpenMap: () => _openMap(context),
+              ),
+            ),
             const SizedBox(height: 22),
+            FadeSlideIn(
+              delay: AppMotion.stagger(2),
+              child: const SunriseBanner(),
+            ),
+          ],
+          const SizedBox(height: 18),
+          FadeSlideIn(
+            delay: AppMotion.stagger(3),
+            child: _MindVideoCard(
+              onWatch: () => _openMindVideo(context),
+              onShare: () => _shareMindVideo(context),
+            ),
+          ),
+          const SizedBox(height: 20),
+          if (reminderItems.isNotEmpty) ...[
+            FadeSlideIn(
+              delay: AppMotion.stagger(4),
+              child: _ReminderCard(items: reminderItems.take(2).toList()),
+            ),
+            const SizedBox(height: 14),
           ],
           FadeSlideIn(
             delay: AppMotion.stagger(4),
@@ -318,252 +482,280 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
+class _MindVideoCard extends StatelessWidget {
+  const _MindVideoCard({required this.onWatch, required this.onShare});
+
+  final VoidCallback onWatch;
+  final VoidCallback onShare;
+
+  @override
+  Widget build(BuildContext context) {
+    final actionStyle = TextButton.styleFrom(
+      foregroundColor: AppColors.forest,
+      minimumSize: const Size(0, 40),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      textStyle: AppTheme.sans(12, weight: FontWeight.w700),
+    );
+
+    return SoftCard(
+      color: AppColors.goldSoft,
+      borderColor: AppColors.gold.withValues(alpha: 0.32),
+      padding: const EdgeInsets.fromLTRB(14, 13, 14, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: const BoxDecoration(
+                  color: AppColors.forest,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.play_arrow_rounded,
+                  color: AppColors.paper,
+                  size: 26,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Cool the mind',
+                      style: AppTheme.sans(
+                        14,
+                        weight: FontWeight.w700,
+                        color: AppColors.forest,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'A 2-minute mindful breathing video from Every Mind '
+                      'Matters (NHS). Opens in YouTube.',
+                      style: AppTheme.sans(
+                        11.5,
+                        color: AppColors.body,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 2,
+            runSpacing: 0,
+            children: [
+              TextButton.icon(
+                onPressed: onWatch,
+                style: actionStyle,
+                icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                label: const Text('Watch'),
+              ),
+              TextButton.icon(
+                onPressed: onShare,
+                style: actionStyle,
+                icon: const Icon(Icons.send_rounded, size: 17),
+                label: const Text('Send on WhatsApp'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _HeroCard extends StatelessWidget {
   const _HeroCard({
-    required this.name,
     required this.intake,
+    required this.hasDraft,
     required this.onStartIntake,
     required this.onOpenMap,
   });
 
-  final String name;
   final IntakeRecord? intake;
+  final bool hasDraft;
   final VoidCallback onStartIntake;
   final VoidCallback onOpenMap;
 
   @override
   Widget build(BuildContext context) {
     final hasMap = intake != null;
-    final band = intake?.riskBand;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(28),
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: AppGradients.forest,
-          border: Border.all(color: AppColors.gold.withValues(alpha: 0.15)),
-        ),
-        child: Stack(
+    if (hasMap) {
+      return SoftCard(
+        color: AppColors.sageSoft,
+        borderColor: AppColors.sageLight.withValues(alpha: 0.9),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Positioned(
-              top: -92,
-              right: -76,
-              child: IgnorePointer(
-                child: SizedBox(
-                  width: 250,
-                  height: 250,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: [Color(0x33D6A54A), Color(0x00D6A54A)],
-                      ),
+            Row(
+              children: [
+                Container(
+                  width: 30,
+                  height: 30,
+                  decoration: const BoxDecoration(
+                    color: AppColors.forestSoft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.spa_outlined,
+                    size: 16,
+                    color: AppColors.forest,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'A little reminder',
+                    style: AppTheme.sans(
+                      12,
+                      weight: FontWeight.w700,
+                      color: AppColors.forest,
+                      letterSpacing: 0.2,
                     ),
                   ),
                 ),
-              ),
+              ],
             ),
-            Positioned(
-              left: -150,
-              bottom: -190,
-              child: IgnorePointer(
-                child: SizedBox(
-                  width: 420,
-                  height: 420,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: [
-                          AppColors.sage.withValues(alpha: 0.10),
-                          AppColors.sage.withValues(alpha: 0.0),
-                        ],
-                      ),
-                    ),
+            const SizedBox(height: 9),
+            Text(
+              'You don’t have to solve everything today. '
+              'One small practice is enough.',
+              style: AppTheme.sans(12.5, color: AppColors.body, height: 1.5),
+            ),
+            const SizedBox(height: 2),
+            Wrap(
+              spacing: 2,
+              runSpacing: 2,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                TextButton.icon(
+                  onPressed: onOpenMap,
+                  icon: const Icon(Icons.map_outlined, size: 15),
+                  label: const Text('View my map'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.forest,
+                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    textStyle: AppTheme.sans(12, weight: FontWeight.w700),
                   ),
                 ),
-              ),
-            ),
-            Positioned(
-              right: -56,
-              bottom: -86,
-              child: IgnorePointer(
-                child: SizedBox(
-                  width: 290,
-                  height: 290,
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween<double>(begin: 0, end: 1),
-                    duration: AppMotion.of(context, AppMotion.slow),
-                    curve: AppMotion.ease,
-                    builder: (context, progress, child) {
-                      return CustomPaint(painter: _HeroRingPainter(progress));
-                    },
+                TextButton.icon(
+                  onPressed: () => showBreathingSheet(context),
+                  icon: const Icon(Icons.play_arrow_rounded, size: 16),
+                  label: const Text('Breathe for 60s'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.forest,
+                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    textStyle: AppTheme.sans(12, weight: FontWeight.w700),
                   ),
                 ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(26, 28, 26, 26),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  LayoutBuilder(
-                    builder: (context, constraints) => Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth: (constraints.maxWidth - 26).clamp(
-                              0,
-                              double.infinity,
-                            ),
-                          ),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 9,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.paper.withValues(alpha: 0.10),
-                              borderRadius: BorderRadius.circular(99),
-                              border: Border.all(
-                                color: AppColors.paper.withValues(alpha: 0.10),
-                              ),
-                            ),
-                            child: Text(
-                              hasMap ? 'YOUR WELLNESS MAP' : 'START HERE',
-                              style: AppTheme.sans(
-                                9.5,
-                                weight: FontWeight.w800,
-                                color: AppColors.sageLight,
-                                letterSpacing: 1.4,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const Spacer(),
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Icon(
-                            hasMap ? _bandIcon(band!) : Icons.explore_outlined,
-                            size: 18,
-                            color: AppColors.gold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-                  Text(
-                    hasMap
-                        ? 'Your map is ready,\n$name.'
-                        : 'Let’s find your\nstarting point.',
-                    style: AppTheme.display(
-                      MediaQuery.sizeOf(context).width >= 700 ? 44 : 40,
-                      color: AppColors.paper,
-                      height: 1.02,
-                      letterSpacing: -1.2,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 470),
-                    child: Text(
-                      hasMap
-                          ? 'Your answers point to ${band!.weather.toLowerCase()}. '
-                                'Week one is shaped around '
-                                '${intake!.concern.sentenceLabel} and the '
-                                '${intake!.timeLabel} a day you can give.'
-                          : 'Five quiet minutes. A few questions about what has '
-                                'been heavy and what support fits. No diagnosis, '
-                                'no real name, no performance.',
-                      style: AppTheme.sans(
-                        14,
-                        color: AppColors.paper.withValues(alpha: 0.76),
-                        height: 1.6,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      FilledButton.icon(
-                        onPressed: hasMap ? onOpenMap : onStartIntake,
-                        icon: Icon(
-                          hasMap
-                              ? Icons.map_outlined
-                              : Icons.arrow_forward_rounded,
-                          size: 19,
-                        ),
-                        label: Text(
-                          hasMap ? 'Open my Wellness Map' : 'Start my intake',
-                        ),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.paper,
-                          foregroundColor: AppColors.forest,
-                          minimumSize: const Size(0, 50),
-                          padding: const EdgeInsets.symmetric(horizontal: 18),
-                          textStyle: AppTheme.sans(14, weight: FontWeight.w700),
-                        ),
-                      ),
-                      TextButton.icon(
-                        onPressed: () => showBreathingSheet(context),
-                        icon: const Icon(Icons.play_arrow_rounded, size: 17),
-                        label: const Text('Breathe for 60s'),
-                        style: TextButton.styleFrom(
-                          foregroundColor: AppColors.paper,
-                          minimumSize: const Size(0, 44),
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          textStyle: AppTheme.sans(
-                            12.5,
-                            weight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Icon(
-                        hasMap
-                            ? Icons.lock_outline_rounded
-                            : Icons.offline_bolt_outlined,
-                        size: 13,
-                        color: AppColors.paper.withValues(alpha: 0.45),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          hasMap
-                              ? 'Built ${formatDate(intake!.completedAt)}  ·  '
-                                    'Stored on this device'
-                              : '5 minutes  ·  Private by default  ·  Works offline',
-                          style: AppTheme.sans(
-                            10.5,
-                            color: AppColors.paper.withValues(alpha: 0.45),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+              ],
             ),
           ],
         ),
+      );
+    }
+
+    return SoftCard(
+      color: AppColors.sageSoft,
+      borderColor: AppColors.sageLight.withValues(alpha: 0.9),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: const BoxDecoration(
+                  color: AppColors.forestSoft,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.spa_outlined,
+                  size: 16,
+                  color: AppColors.forest,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Start here',
+                  style: AppTheme.sans(
+                    12,
+                    weight: FontWeight.w700,
+                    color: AppColors.forest,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'Let’s find your\nstarting point.',
+            style: AppTheme.display(
+              24,
+              height: 1.12,
+              letterSpacing: -0.5,
+              color: AppColors.forestDeep,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            hasDraft
+                ? 'Your answers are still here. Pick up where you left off, '
+                      'without starting over.'
+                : 'Five quiet minutes. A few questions about what has been '
+                      'heavy and what support fits. No diagnosis, no real name.',
+            style: AppTheme.sans(13, color: AppColors.body, height: 1.55),
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              FilledButton.icon(
+                onPressed: onStartIntake,
+                icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+                label: Text(hasDraft ? 'Resume my intake' : 'Start my intake'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 42),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  textStyle: AppTheme.sans(12.5, weight: FontWeight.w700),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () => showBreathingSheet(context),
+                icon: const Icon(Icons.play_arrow_rounded, size: 16),
+                label: const Text('Breathe for 60s'),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.forest,
+                  minimumSize: const Size(0, 42),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  textStyle: AppTheme.sans(12, weight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
 }
-
-IconData _bandIcon(RiskBand band) => switch (band) {
-  RiskBand.green => Icons.wb_sunny_outlined,
-  RiskBand.amber => Icons.cloud_outlined,
-  RiskBand.red => Icons.thunderstorm_outlined,
-};
 
 class _PathPreviewCard extends StatelessWidget {
   const _PathPreviewCard({required this.onTap, required this.intake});
@@ -576,7 +768,7 @@ class _PathPreviewCard extends StatelessWidget {
     final weeks = intake == null ? null : buildPathWeeks(intake!);
     return SoftCard(
       onTap: onTap,
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -612,7 +804,7 @@ class _PathPreviewCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             'Notice. Regulate.\nConnect. Sustain.',
-            style: AppTheme.display(26, height: 1.08, letterSpacing: -0.5),
+            style: AppTheme.display(20, height: 1.08, letterSpacing: -0.5),
           ),
           const SizedBox(height: 7),
           Text(
@@ -750,7 +942,7 @@ class _RhythmCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SoftCard(
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -758,7 +950,7 @@ class _RhythmCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             'Small enough\nto keep.',
-            style: AppTheme.display(26, height: 1.08, letterSpacing: -0.5),
+            style: AppTheme.display(20, height: 1.08, letterSpacing: -0.5),
           ),
           const SizedBox(height: 16),
           const _RhythmRow(
@@ -1037,66 +1229,69 @@ class _SupportCard extends StatelessWidget {
   }
 }
 
-class _HeroRingPainter extends CustomPainter {
-  const _HeroRingPainter(this.progress);
+class _ReminderItem {
+  const _ReminderItem({required this.icon, required this.text});
 
-  final double progress;
+  final IconData icon;
+  final String text;
+}
+
+class _ReminderCard extends StatelessWidget {
+  const _ReminderCard({required this.items});
+
+  final List<_ReminderItem> items;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width * 0.85, size.height * 0.85);
-    for (var index = 0; index < 4; index++) {
-      final delay = index * 0.11;
-      final ring = ((progress - delay) / (1 - delay)).clamp(0.0, 1.0);
-      canvas.drawCircle(
-        center,
-        44.0 + index * 38,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1
-          ..color = AppColors.paper.withValues(
-            alpha: (0.12 - index * 0.016) * ring,
+  Widget build(BuildContext context) {
+    return SoftCard(
+      color: AppColors.paper,
+      borderColor: AppColors.line,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: AppColors.sageSoft,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: const Icon(
+                  Icons.notifications_none_rounded,
+                  size: 16,
+                  color: AppColors.forest,
+                ),
+              ),
+              const SizedBox(width: 9),
+              const Expanded(child: SectionLabel('A gentle reminder')),
+            ],
           ),
-      );
-    }
-
-    final arc = ((progress - 0.18) / 0.82).clamp(0.0, 1.0);
-    if (arc > 0) {
-      final radius = 44.0 + 3 * 38;
-      final arcStart = math.pi * 1.03;
-      final arcSweep = math.pi * 0.36 * arc;
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: radius),
-        arcStart,
-        arcSweep,
-        false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.6
-          ..strokeCap = StrokeCap.round
-          ..color = AppColors.gold.withValues(alpha: 0.55 * arc),
-      );
-      final endAngle = arcStart + arcSweep;
-      canvas.drawCircle(
-        Offset(
-          center.dx + radius * math.cos(endAngle),
-          center.dy + radius * math.sin(endAngle),
-        ),
-        2.8 * arc,
-        Paint()..color = AppColors.gold.withValues(alpha: 0.9 * arc),
-      );
-    }
-
-    final dot = ((progress - 0.16) / 0.84).clamp(0.0, 1.0);
-    canvas.drawCircle(
-      Offset(size.width * 0.35, size.height * 0.22),
-      4 * dot,
-      Paint()..color = AppColors.gold.withValues(alpha: 0.85 * dot),
+          const SizedBox(height: 8),
+          for (var index = 0; index < items.length; index++) ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(items[index].icon, size: 15, color: AppColors.forest),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    items[index].text,
+                    style: AppTheme.sans(
+                      12,
+                      color: AppColors.body,
+                      height: 1.45,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (index != items.length - 1) const SizedBox(height: 5),
+          ],
+        ],
+      ),
     );
-  }
-
-  @override
-  bool shouldRepaint(covariant _HeroRingPainter oldDelegate) {
-    return oldDelegate.progress != progress;
   }
 }

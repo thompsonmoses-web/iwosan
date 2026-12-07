@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../models/daily_loop.dart';
 import '../../widgets/daily_loop_cards.dart';
+import '../../widgets/page.dart';
 import '../../widgets/safety_note.dart';
 import '../../widgets/soft_card.dart';
 
@@ -31,18 +32,7 @@ Future<void> showMoodTrendSheet(
                 children: [
                   Row(
                     children: [
-                      const Expanded(
-                        child: Text(
-                          'YOUR MOOD, GENTLY',
-                          style: TextStyle(
-                            fontFamily: 'Manrope',
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.4,
-                            color: AppColors.muted,
-                          ),
-                        ),
-                      ),
+                      const Expanded(child: SectionLabel('Your mood, gently')),
                       IconButton(
                         onPressed: () => Navigator.of(context).pop(),
                         tooltip: 'Close',
@@ -53,9 +43,9 @@ Future<void> showMoodTrendSheet(
                   Text(
                     'A picture,\nnot a verdict.',
                     style: AppTheme.display(
-                      32,
-                      height: 1.05,
-                      letterSpacing: -0.8,
+                      26,
+                      height: 1.08,
+                      letterSpacing: -0.6,
                     ),
                   ),
                   const SizedBox(height: 8),

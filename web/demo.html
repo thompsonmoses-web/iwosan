@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Iwosan demo preview</title>
+  <style>
+    body { margin: 0; height: 100vh; display: grid; place-items: center;
+           background: #F7F3E8; color: #1E4D3B;
+           font-family: "Segoe UI", system-ui, sans-serif; }
+    .card { text-align: center; }
+    .orb { width: 54px; height: 54px; border-radius: 50%; margin: 0 auto 16px;
+           background: radial-gradient(circle at 35% 30%, #4C8A6A, #1E4D3B 60%, #123326);
+           box-shadow: 0 18px 40px rgba(18,51,38,.22); animation: breathe 4s ease-in-out infinite; }
+    @keyframes breathe { 50% { transform: scale(.82); } }
+    p { font-size: 14px; color: #56665C; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="orb"></div>
+    <p>Opening the redesigned Iwosan home…</p>
+  </div>
+  <script>
+    const profile = {
+      "pseudonym": "Still Water",
+      "createdAt": "2026-11-16T09:30:00.000",
+      "consents": [
+        {"type":"terms","version":"1.0","grantedAt":"2026-11-16T09:30:00.000","withdrawnAt":null},
+        {"type":"privacy","version":"1.0","grantedAt":"2026-11-16T09:30:00.000","withdrawnAt":null},
+        {"type":"wellness","version":"1.0","grantedAt":"2026-11-16T09:30:00.000","withdrawnAt":null}
+      ],
+      "ageVerified": true,
+      "onboardingComplete": true
+    };
+    const intake = {
+      "version": "1.0",
+      "lifeStage": "student",
+      "concern": "anxiety",
+      "duration": "twoToEightWeeks",
+      "impact": 3,
+      "goals": ["Sleep better", "Feel calmer day to day"],
+      "language": "english",
+      "faithLens": "faithCentred",
+      "timePerDay": 10,
+      "supportPreference": "solo",
+      "phq9": [0,0,0,0,0,0,0,0,0],
+      "gad7": [1,1,1,1,1,1,1],
+      "safetyCheck": "safe",
+      "riskBand": "green",
+      "recommendedTrack": "student",
+      "completedAt": "2026-11-16T10:15:00.000"
+    };
+    localStorage.setItem('flutter.iwosan.profile.v1', JSON.stringify(JSON.stringify(profile)));
+    localStorage.setItem('flutter.iwosan.intake.v1', JSON.stringify(JSON.stringify(intake)));
+
+    // Drop any cached copy of the previous build before opening the app.
+    const clears = [];
+    if ('serviceWorker' in navigator) {
+      clears.push(
+        navigator.serviceWorker
+          .getRegistrations()
+          .then((items) => Promise.all(items.map((item) => item.unregister())))
+          .catch(() => {})
+      );
+    }
+    if ('caches' in window) {
+      clears.push(
+        caches
+          .keys()
+          .then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
+          .catch(() => {})
+      );
+    }
+    Promise.all(clears).finally(() => {
+      setTimeout(() => location.replace('/?v=' + Date.now()), 700);
+    });
+  </script>
+</body>
+</html>

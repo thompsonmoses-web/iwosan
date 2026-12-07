@@ -3,10 +3,19 @@ import 'package:flutter/material.dart';
 /// A neutral screen used by the one-tap quick exit. It deliberately does not
 /// look like Ìwòsàn, and it clears the previous route from the stack.
 class NeutralScreen extends StatelessWidget {
-  const NeutralScreen({super.key});
+  const NeutralScreen({super.key, this.blank = false});
+
+  /// A plain, content-free screen for people who prefer no weather details.
+  final bool blank;
 
   @override
   Widget build(BuildContext context) {
+    if (blank) {
+      return const Scaffold(
+        backgroundColor: Color(0xFFF4F6F8),
+        body: SizedBox.expand(),
+      );
+    }
     return Scaffold(
       backgroundColor: const Color(0xFFEAF1F7),
       body: SafeArea(

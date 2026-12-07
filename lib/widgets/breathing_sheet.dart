@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
+import 'breathing_orb.dart';
 import 'safety_note.dart';
 
 Future<void> showBreathingSheet(BuildContext context) {
@@ -179,92 +180,22 @@ class _BreathingSheetState extends State<_BreathingSheet> {
                   ),
                 ),
                 const SizedBox(height: 22),
-                SizedBox(
-                  height: 230,
-                  child: Center(
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        Container(
-                          width: 220,
-                          height: 220,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: AppColors.sageSoft.withValues(alpha: 0.7),
-                          ),
+                BreathingOrb(
+                  running: _running,
+                  complete: _complete,
+                  reduceMotion: reduceMotion,
+                  scale: _circleScale,
+                  scaleDuration: reduceMotion
+                      ? Duration.zero
+                      : Duration(
+                          seconds:
+                              _phase == _Phase.holdIn ||
+                                  _phase == _Phase.holdOut
+                              ? 1
+                              : _secondsPerPhase,
                         ),
-                        Container(
-                          width: 174,
-                          height: 174,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: AppColors.sageSoft,
-                            border: Border.all(
-                              color: AppColors.sage.withValues(alpha: 0.3),
-                            ),
-                          ),
-                        ),
-                        AnimatedScale(
-                          scale: reduceMotion ? 1 : _circleScale,
-                          duration: reduceMotion
-                              ? Duration.zero
-                              : Duration(
-                                  seconds:
-                                      _phase == _Phase.holdIn ||
-                                          _phase == _Phase.holdOut
-                                      ? 1
-                                      : _secondsPerPhase,
-                                ),
-                          curve: Curves.easeInOut,
-                          child: Container(
-                            width: 150,
-                            height: 150,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: AppGradients.button,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppColors.forest.withValues(
-                                    alpha: 0.2,
-                                  ),
-                                  blurRadius: 30,
-                                  offset: const Offset(0, 12),
-                                ),
-                              ],
-                            ),
-                            child: Center(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    _complete
-                                        ? 'Done'
-                                        : _running
-                                        ? _phaseLabel
-                                        : 'Ready',
-                                    style: AppTheme.sans(
-                                      12.5,
-                                      weight: FontWeight.w700,
-                                      color: AppColors.paper,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    _complete ? '✓' : '$_secondsLeft',
-                                    style: AppTheme.display(
-                                      38,
-                                      color: AppColors.paper,
-                                      height: 1,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  phaseLabel: _phaseLabel,
+                  count: _complete ? '✓' : '$_secondsLeft',
                 ),
                 const SizedBox(height: 8),
                 Text(

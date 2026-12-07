@@ -7,23 +7,23 @@ import '../../models/intake.dart';
 import '../../models/mission_library.dart';
 import '../../models/wellness_map.dart';
 import '../../state/app_scope.dart';
+import '../../widgets/botanical_art.dart';
 import '../../widgets/daily_loop_cards.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/page.dart';
+import '../../widgets/practice_sheet.dart';
 import '../../widgets/safety_note.dart';
 import '../../widgets/soft_card.dart';
 import '../../widgets/tag.dart';
+import '../../widgets/visual_motifs.dart';
 import '../crisis/crisis_screen.dart';
 import '../daily/check_in_screen.dart';
-import '../daily/trend_sheet.dart';
 import '../daily/weekly_review_flow.dart';
 import '../intake/intake_flow.dart';
 import '../intake/wellness_map_screen.dart';
 
 class PathScreen extends StatelessWidget {
-  const PathScreen({super.key, this.onOpenJournal});
-
-  final VoidCallback? onOpenJournal;
+  const PathScreen({super.key});
 
   static const _defaultWeeks = [
     WeekPlan(
@@ -59,119 +59,101 @@ class PathScreen extends StatelessWidget {
         .push(MaterialPageRoute<void>(builder: (_) => const IntakeFlow()));
   }
 
-  void _openMap(BuildContext context) {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const WellnessMapScreen()));
-  }
-
   @override
   Widget build(BuildContext context) {
-    final intake = AppScope.of(context).intake;
+    final state = AppScope.of(context);
+    final intake = state.intake;
     if (intake != null) {
-      return _PersonalPath(intake: intake, onOpenJournal: onOpenJournal);
+      return _PersonalPath(intake: intake);
     }
-    final hasIntake = intake != null;
-    final weeks = intake == null ? _defaultWeeks : buildPathWeeks(intake);
+    final hasDraft = state.hasIntakeDraft;
+    final weeks = _defaultWeeks;
 
     return AppPage(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           PageHeader(
+            eyebrow: 'Path overview',
             title: 'Your path',
-            subtitle: hasIntake
-                ? 'A four-week rhythm of small, private steps — shaped by your '
-                      '${intake.recommendedTrack.shortLabel.toLowerCase()} intake.'
-                : 'A four-week rhythm of small, private steps — shaped by your '
-                      'intake.',
-            trailing: Tag(
-              text: hasIntake
-                  ? '${intake.recommendedTrack.shortLabel} track'
-                  : 'Preview',
-              color: hasIntake ? AppColors.forest : AppColors.clay,
-              background: hasIntake ? AppColors.sageSoft : AppColors.claySoft,
-            ),
+            subtitle: hasDraft
+                ? 'Your intake is saved. Finish it to shape this four-week '
+                      'rhythm around your life.'
+                : 'A four-week rhythm of small, private practices — shaped by '
+                      'your intake.',
           ),
           const SizedBox(height: 26),
           SoftCard(
-            gradient: AppGradients.forest,
-            borderColor: Colors.transparent,
-            padding: const EdgeInsets.all(26),
+            color: AppColors.sageSoft,
+            borderColor: AppColors.sageLight,
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Expanded(
-                      child: Text(
-                        hasIntake
-                            ? 'YOUR FIRST CYCLE · ${intake.recommendedTrack.shortLabel.toUpperCase()}'
-                            : 'YOUR FIRST CYCLE',
-                        style: AppTheme.sans(
-                          9.5,
-                          weight: FontWeight.w800,
-                          color: AppColors.sageLight,
-                          letterSpacing: 1.6,
-                        ),
-                      ),
-                    ),
+                    const Expanded(child: SectionLabel('Your first cycle')),
                     Icon(
-                      hasIntake
-                          ? Icons.alt_route_rounded
+                      hasDraft
+                          ? Icons.edit_note_rounded
                           : Icons.lock_outline_rounded,
                       size: 16,
-                      color: AppColors.gold,
+                      color: AppColors.forest,
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 Text(
-                  hasIntake
-                      ? 'Start with\nnoticing.'
+                  hasDraft
+                      ? 'Your map is\nwaiting.'
                       : 'A path is built\nfrom your map.',
                   style: AppTheme.display(
-                    34,
-                    color: AppColors.paper,
-                    height: 1.02,
-                    letterSpacing: -0.9,
+                    30,
+                    color: AppColors.forestDeep,
+                    height: 1.05,
+                    letterSpacing: -0.8,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 540),
                   child: Text(
-                    hasIntake
-                        ? 'Week one is open. We begin with '
-                              '${intake.concern.sentenceLabel} and '
-                              'keep missions to ${intake.timeLabel} a day. '
-                              'Nothing here is a streak you can lose.'
+                    hasDraft
+                        ? 'You already started. Pick up at the practice you '
+                              'left, then choose a track and arrange small '
+                              'practices around your time, language and faith '
+                              'lens. Nothing here is a streak you can lose.'
                         : 'After the five-minute intake, we choose a track and '
-                              'arrange small missions around your time, '
+                              'arrange small practices around your time, '
                               'language and faith lens. Nothing here is a '
                               'streak you can lose.',
                     style: AppTheme.sans(
-                      13.5,
-                      color: AppColors.paper.withValues(alpha: 0.72),
+                      13,
+                      color: AppColors.body,
                       height: 1.55,
                     ),
                   ),
                 ),
-                if (hasIntake) ...[
+                if (hasDraft) ...[
                   const SizedBox(height: 18),
                   FilledButton.icon(
-                    onPressed: () => _openMap(context),
-                    icon: const Icon(Icons.map_outlined, size: 17),
-                    label: const Text('Open my Wellness Map'),
+                    onPressed: () => _openIntake(context),
+                    icon: const Icon(Icons.play_arrow_rounded, size: 17),
+                    label: const Text('Resume my intake'),
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.paper,
-                      foregroundColor: AppColors.forest,
-                      minimumSize: const Size(0, 46),
+                      backgroundColor: AppColors.forest,
+                      foregroundColor: AppColors.paper,
+                      minimumSize: const Size(0, 44),
                       padding: const EdgeInsets.symmetric(horizontal: 16),
-                      textStyle: AppTheme.sans(13, weight: FontWeight.w700),
+                      textStyle: AppTheme.sans(12.5, weight: FontWeight.w700),
                     ),
                   ),
                 ],
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: BotanicalArt(scene: BotanicalScene.path, width: 150),
+                ),
               ],
             ),
           ),
@@ -184,36 +166,31 @@ class PathScreen extends StatelessWidget {
           for (var index = 0; index < weeks.length; index++) ...[
             _WeekCard(
               week: weeks[index],
-              isOpen: hasIntake && index == 0,
+              isOpen: false,
               isLast: index == weeks.length - 1,
             ),
             if (index != weeks.length - 1) const SizedBox(height: 10),
           ],
           const SizedBox(height: 20),
-          SafetyNote(
-            text: hasIntake
-                ? 'Week one opens immediately. The next week unlocks at 60% '
-                      'completion. Two skipped missions simplify the plan '
-                      'instead of punishing you.'
-                : 'Your path unlocks after intake. The first week opens '
-                      'immediately; the next week unlocks at 60% completion. '
-                      'Two skipped missions simplify the plan instead of '
-                      'punishing you.',
+          const SafetyNote(
+            text:
+                'Your path unlocks after intake. The first week opens '
+                'immediately; the next week opens after five practices and a '
+                'short review. Two skipped practices simplify the plan instead '
+                'of punishing you.',
             icon: Icons.alt_route_rounded,
           ),
           const SizedBox(height: 20),
-          if (hasIntake)
-            FilledButton.icon(
-              onPressed: () => _openMap(context),
-              icon: const Icon(Icons.map_outlined, size: 17),
-              label: const Text('See where this path starts'),
-            )
-          else
-            FilledButton.icon(
-              onPressed: () => _openIntake(context),
-              icon: const Icon(Icons.arrow_forward_rounded, size: 17),
-              label: const Text('Start my intake to unlock'),
+          FilledButton.icon(
+            onPressed: () => _openIntake(context),
+            icon: Icon(
+              hasDraft ? Icons.play_arrow_rounded : Icons.arrow_forward_rounded,
+              size: 17,
             ),
+            label: Text(
+              hasDraft ? 'Resume my intake' : 'Start my intake to unlock',
+            ),
+          ),
         ],
       ),
     );
@@ -221,14 +198,42 @@ class PathScreen extends StatelessWidget {
 }
 
 class _PersonalPath extends StatelessWidget {
-  const _PersonalPath({required this.intake, this.onOpenJournal});
+  const _PersonalPath({required this.intake});
 
   final IntakeRecord intake;
-  final VoidCallback? onOpenJournal;
 
   Future<void> _openCheckIn(BuildContext context) async {
     await Navigator.of(context)
         .push(MaterialPageRoute<bool>(builder: (_) => const CheckInScreen()));
+  }
+
+  Future<void> _startPractice(
+    BuildContext context,
+    PathMission mission,
+    DayMissionRecord? record,
+  ) async {
+    final completed = await showPracticeSheet(context, mission: mission);
+    if (completed != true || !context.mounted) return;
+
+    final now = DateTime.now();
+    await AppScope.of(context).saveMissionRecord(
+      DayMissionRecord(
+        dayKey: dayKeyFor(now),
+        missionId: mission.id,
+        baseMissionId: record?.baseMissionId ?? mission.id,
+        week: mission.week,
+        status: MissionStatus.done,
+        updatedAt: now,
+      ),
+    );
+
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Practice saved. That counts.'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   Future<void> _openReview(BuildContext context, int week) async {
@@ -252,57 +257,6 @@ class _PersonalPath extends StatelessWidget {
         .push(MaterialPageRoute<void>(builder: (_) => const CrisisScreen()));
   }
 
-  void _openTrend(BuildContext context) {
-    showMoodTrendSheet(context, AppScope.of(context).checkIns);
-  }
-
-  Future<void> _recordMission(
-    BuildContext context, {
-    required int week,
-    required PathMission mission,
-    required DayMissionRecord? record,
-    required MissionStatus status,
-  }) async {
-    final now = DateTime.now();
-    await AppScope.of(context).saveMissionRecord(
-      DayMissionRecord(
-        dayKey: dayKeyFor(now),
-        missionId: mission.id,
-        baseMissionId: record?.baseMissionId ?? mission.id,
-        week: week,
-        status: status,
-        updatedAt: now,
-      ),
-    );
-  }
-
-  Future<void> _swapMission(
-    BuildContext context, {
-    required int week,
-    required PathMission mission,
-    required DayMissionRecord? record,
-    required Iterable<DayMissionRecord> records,
-  }) async {
-    final alternate = alternateMission(
-      intake: intake,
-      week: week,
-      current: mission,
-      records: records,
-    );
-    if (identical(alternate, mission)) return;
-    final now = DateTime.now();
-    await AppScope.of(context).saveMissionRecord(
-      DayMissionRecord(
-        dayKey: dayKeyFor(now),
-        missionId: alternate.id,
-        baseMissionId: record?.baseMissionId ?? mission.id,
-        week: week,
-        status: MissionStatus.pending,
-        updatedAt: now,
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
@@ -311,7 +265,6 @@ class _PersonalPath extends StatelessWidget {
     final now = DateTime.now();
     final todayKey = dayKeyFor(now);
     final todayCheckIn = state.checkInForDay(todayKey);
-    final hasJournalToday = state.journalEntriesForDay(todayKey).isNotEmpty;
     final rawTodayRecord = state.missionRecordForDay(todayKey);
     final todayRecord = rawTodayRecord?.week == week ? rawTodayRecord : null;
     final finishedToday = hasFinishedToday(records, todayKey, week);
@@ -333,7 +286,6 @@ class _PersonalPath extends StatelessWidget {
         ? null
         : todayRecord?.baseMissionId ?? currentMission?.id;
     final review = state.weeklyReviewForWeek(week);
-    final recentCheckIns = checkInsInLastDays(state.checkIns, 7);
     final lowDays = lowMoodStreak(state.checkIns);
     final requirement = nextWeekRequirement(
       intake: intake,
@@ -349,15 +301,11 @@ class _PersonalPath extends StatelessWidget {
           FadeSlideIn(
             delay: AppMotion.stagger(0),
             child: PageHeader(
+              eyebrow: 'Path overview',
               title: 'Your path',
               subtitle:
-                  'A four-week rhythm of small, private steps — shaped by your '
-                  '${intake.recommendedTrack.shortLabel.toLowerCase()} intake.',
-              trailing: Tag(
-                text: '${intake.recommendedTrack.shortLabel} track',
-                color: AppColors.forest,
-                background: AppColors.sageSoft,
-              ),
+                  'A four-week rhythm of small, private practices — shaped by '
+                  'your ${intake.track.shortLabel.toLowerCase()} intake.',
             ),
           ),
           const SizedBox(height: 26),
@@ -371,56 +319,6 @@ class _PersonalPath extends StatelessWidget {
               checkIn: todayCheckIn,
               onCheckIn: () => _openCheckIn(context),
               onOpenMap: () => _openMap(context),
-            ),
-          ),
-          const SizedBox(height: 20),
-          FadeSlideIn(
-            delay: AppMotion.stagger(2),
-            child: DailyLoopSection(
-              intake: intake,
-              week: week,
-              checkIn: todayCheckIn,
-              mission: currentMission,
-              missionRecord: todayRecord,
-              weekDone: weekDone,
-              nextWeekStartsTomorrow: finishedToday,
-              trendCheckIns: recentCheckIns,
-              trendInsight: trendInsight(recentCheckIns),
-              onCheckIn: () => _openCheckIn(context),
-              onOpenJournal: onOpenJournal,
-              hasJournalToday: hasJournalToday,
-              onDoneMission: currentMission == null
-                  ? () {}
-                  : () => _recordMission(
-                      context,
-                      week: week,
-                      mission: currentMission,
-                      record: todayRecord,
-                      status: MissionStatus.done,
-                    ),
-              onSkipMission: currentMission == null
-                  ? () {}
-                  : () => _recordMission(
-                      context,
-                      week: week,
-                      mission: currentMission,
-                      record: todayRecord,
-                      status: MissionStatus.skipped,
-                    ),
-              onSwapMission: currentMission == null
-                  ? () {}
-                  : () => _swapMission(
-                      context,
-                      week: week,
-                      mission: currentMission,
-                      record: todayRecord,
-                      records: records,
-                    ),
-              onUndoMission: () =>
-                  AppScope.of(context).removeMissionRecord(todayKey),
-              onOpenTrend: () => _openTrend(context),
-              onOpenPath: null,
-              onSupport: () => _openSupport(context),
             ),
           ),
           if (lowDays >= 3) ...[
@@ -455,6 +353,9 @@ class _PersonalPath extends StatelessWidget {
               missions: weekMissions,
               recordsByBase: byBase,
               todayBaseId: todayBaseId,
+              onStartToday: currentMission == null
+                  ? null
+                  : () => _startPractice(context, currentMission, todayRecord),
             ),
           ),
           const SizedBox(height: 24),
@@ -490,8 +391,9 @@ class _PersonalPath extends StatelessWidget {
                 SafetyNote(
                   text:
                       'Week one opens immediately. Week 2 and Week 3 open after '
-                      'five completed steps and the weekly review. Two skipped '
-                      'missions simplify the plan instead of punishing you.',
+                      'five completed practices and the weekly review. Two '
+                      'skipped practices simplify the plan instead of '
+                      'punishing you.',
                   icon: Icons.alt_route_rounded,
                 ),
                 const SizedBox(height: 20),
@@ -528,10 +430,12 @@ class _PersonalPath extends StatelessWidget {
   String? _weekLockNote(int weekNumber, int activeWeek) {
     if (weekNumber <= activeWeek) return null;
     if (weekNumber == 2) {
-      return 'Opens after 5 Week 1 steps and a Week 1 review.';
+      return 'Opens after 5 Week 1 practices and a Week 1 review.';
     }
-    if (weekNumber == 3) return 'Opens after 5 Week 2 steps and a review.';
-    return 'Opens after 5 Week 3 steps.';
+    if (weekNumber == 3) {
+      return 'Opens after 5 Week 2 practices and a review.';
+    }
+    return 'Opens after 5 Week 3 practices.';
   }
 }
 
@@ -568,59 +472,49 @@ class _PathHero extends StatelessWidget {
         ? 'Week $week is open. $requirement Nothing here is a '
               'streak you can lose.'
         : weekDone >= missionsToUnlock
-        ? 'Week $week is open. All five steps are complete. $requirement'
+        ? 'Week $week is open. All five practices are complete. $requirement'
         : 'Week $week is open. You have completed $stepsDone of '
-              '$missionsToUnlock steps toward the next part. $requirement';
+              '$missionsToUnlock practices toward the next part. $requirement';
     return SoftCard(
-      gradient: AppGradients.forest,
-      borderColor: Colors.transparent,
-      padding: const EdgeInsets.all(26),
+      color: AppColors.sageSoft,
+      borderColor: AppColors.sageLight,
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Expanded(
-                child: Text(
-                  'YOUR FIRST CYCLE · ${intake.recommendedTrack.shortLabel.toUpperCase()}',
-                  style: AppTheme.sans(
-                    9.5,
-                    weight: FontWeight.w800,
-                    color: AppColors.sageLight,
-                    letterSpacing: 1.6,
-                  ),
+                child: SectionLabel(
+                  'Your first cycle · ${intake.track.shortLabel}',
                 ),
               ),
               Icon(
                 week == 1 ? Icons.alt_route_rounded : Icons.wb_sunny_outlined,
                 size: 16,
-                color: AppColors.gold,
+                color: AppColors.forest,
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           Text(
             title,
             style: AppTheme.display(
-              34,
-              color: AppColors.paper,
-              height: 1.02,
-              letterSpacing: -0.9,
+              30,
+              color: AppColors.forestDeep,
+              height: 1.05,
+              letterSpacing: -0.8,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 580),
             child: Text(
               progressCopy,
-              style: AppTheme.sans(
-                13.5,
-                color: AppColors.paper.withValues(alpha: 0.74),
-                height: 1.55,
-              ),
+              style: AppTheme.sans(13, color: AppColors.body, height: 1.55),
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           Row(
             children: [
               Expanded(
@@ -634,11 +528,11 @@ class _PathHero extends StatelessWidget {
                       child: LinearProgressIndicator(
                         value: value,
                         minHeight: 6,
-                        backgroundColor: AppColors.paper.withValues(
-                          alpha: 0.16,
+                        backgroundColor: AppColors.sageLight.withValues(
+                          alpha: 0.55,
                         ),
                         valueColor: const AlwaysStoppedAnimation(
-                          AppColors.gold,
+                          AppColors.forest,
                         ),
                       ),
                     );
@@ -651,8 +545,15 @@ class _PathHero extends StatelessWidget {
                 style: AppTheme.sans(
                   10,
                   weight: FontWeight.w700,
-                  color: AppColors.paper.withValues(alpha: 0.66),
+                  color: AppColors.forest,
                 ),
+              ),
+              const SizedBox(width: 9),
+              GrowingPlantMotif(
+                progress: progress,
+                width: 44,
+                semanticLabel:
+                    'Growing plant: $stepsDone of $missionsToUnlock practices complete',
               ),
             ],
           ),
@@ -668,11 +569,11 @@ class _PathHero extends StatelessWidget {
                   checkIn == null ? 'Today’s check-in' : 'Update check-in',
                 ),
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.paper,
-                  foregroundColor: AppColors.forest,
-                  minimumSize: const Size(0, 46),
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  textStyle: AppTheme.sans(13, weight: FontWeight.w700),
+                  backgroundColor: AppColors.forest,
+                  foregroundColor: AppColors.paper,
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 15),
+                  textStyle: AppTheme.sans(12.5, weight: FontWeight.w700),
                 ),
               ),
               OutlinedButton.icon(
@@ -680,13 +581,11 @@ class _PathHero extends StatelessWidget {
                 icon: const Icon(Icons.map_outlined, size: 16),
                 label: const Text('Open my Wellness Map'),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.paper,
-                  side: BorderSide(
-                    color: AppColors.paper.withValues(alpha: 0.26),
-                  ),
-                  minimumSize: const Size(0, 46),
+                  foregroundColor: AppColors.forest,
+                  side: const BorderSide(color: AppColors.sageLight),
+                  minimumSize: const Size(0, 44),
                   padding: const EdgeInsets.symmetric(horizontal: 14),
-                  textStyle: AppTheme.sans(12.5, weight: FontWeight.w700),
+                  textStyle: AppTheme.sans(12, weight: FontWeight.w700),
                 ),
               ),
             ],
@@ -704,6 +603,7 @@ class _ThisWeekCard extends StatelessWidget {
     required this.missions,
     required this.recordsByBase,
     required this.todayBaseId,
+    this.onStartToday,
   });
 
   final IntakeRecord intake;
@@ -711,6 +611,7 @@ class _ThisWeekCard extends StatelessWidget {
   final List<PathMission> missions;
   final Map<String, DayMissionRecord> recordsByBase;
   final String? todayBaseId;
+  final VoidCallback? onStartToday;
 
   @override
   Widget build(BuildContext context) {
@@ -735,7 +636,7 @@ class _ThisWeekCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Seven small steps. One is enough for today.',
+            'Seven small practices. One is enough for today.',
             style: AppTheme.sans(12, color: AppColors.body, height: 1.45),
           ),
           const SizedBox(height: 12),
@@ -745,6 +646,7 @@ class _ThisWeekCard extends StatelessWidget {
               base: missions[index],
               record: recordsByBase[missions[index].id],
               isToday: todayBaseId == missions[index].id,
+              onStart: todayBaseId == missions[index].id ? onStartToday : null,
             ),
             if (index != missions.length - 1) const SizedBox(height: 4),
           ],
@@ -760,12 +662,14 @@ class _WeekMissionRow extends StatelessWidget {
     required this.base,
     required this.record,
     required this.isToday,
+    this.onStart,
   });
 
   final IntakeRecord intake;
   final PathMission base;
   final DayMissionRecord? record;
   final bool isToday;
+  final VoidCallback? onStart;
 
   @override
   Widget build(BuildContext context) {
@@ -882,6 +786,20 @@ class _WeekMissionRow extends StatelessWidget {
                   '${record != null && record!.missionId != base.id ? '  ·  swapped' : ''}',
                   style: AppTheme.sans(9.8, color: accent, height: 1.35),
                 ),
+                if (isToday && !done && !skipped && onStart != null) ...[
+                  const SizedBox(height: 3),
+                  TextButton.icon(
+                    onPressed: onStart,
+                    icon: const Icon(Icons.play_arrow_rounded, size: 15),
+                    label: const Text('Start practice'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.forest,
+                      minimumSize: const Size(0, 34),
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      textStyle: AppTheme.sans(10, weight: FontWeight.w700),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -910,10 +828,8 @@ class _WeeklyReviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final saved = review;
     return SoftCard(
-      color: saved == null ? AppColors.claySoft : AppColors.paper,
-      borderColor: saved == null
-          ? AppColors.clay.withValues(alpha: 0.2)
-          : AppColors.line,
+      color: saved == null ? AppColors.sageSoft : AppColors.paper,
+      borderColor: saved == null ? AppColors.sageLight : AppColors.line,
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -923,7 +839,7 @@ class _WeeklyReviewCard extends StatelessWidget {
               Expanded(child: SectionLabel('Week $week review')),
               Tag(
                 text: saved == null ? 'Ready' : 'Saved',
-                color: saved == null ? AppColors.clay : AppColors.forest,
+                color: AppColors.forest,
                 background: saved == null
                     ? AppColors.paper
                     : AppColors.sageSoft,
@@ -933,7 +849,7 @@ class _WeeklyReviewCard extends StatelessWidget {
           const SizedBox(height: 9),
           Text(
             saved == null ? 'A short look back.' : 'Your review is here.',
-            style: AppTheme.display(25, height: 1.07, letterSpacing: -0.4),
+            style: AppTheme.display(22, height: 1.1, letterSpacing: -0.4),
           ),
           const SizedBox(height: 6),
           Text(

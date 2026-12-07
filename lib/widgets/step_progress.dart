@@ -23,18 +23,18 @@ class StepProgress extends StatelessWidget {
             child: AnimatedContainer(
               duration: AppMotion.of(context, AppMotion.standard),
               curve: AppMotion.ease,
-              height: 4,
+              height: 3,
               decoration: BoxDecoration(
                 color: index < step
                     ? AppColors.forest
                     : index == step
-                    ? AppColors.clay
+                    ? AppColors.forest.withValues(alpha: 0.42)
                     : trackColor,
                 borderRadius: BorderRadius.circular(99),
               ),
             ),
           ),
-          if (index != total - 1) const SizedBox(width: 7),
+          if (index != total - 1) const SizedBox(width: 6),
         ],
       ],
     );

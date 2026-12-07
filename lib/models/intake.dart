@@ -221,6 +221,20 @@ Track recommendTrack(LifeStage stage) {
   };
 }
 
+/// The aims offered during intake. Kept here so the map can edit the same
+/// vocabulary later without duplicating strings.
+const intakeGoalOptions = [
+  'Sleep better',
+  'Feel calmer day to day',
+  'Understand my patterns',
+  'Set healthier boundaries',
+  'Rebuild my routine',
+  'Talk to someone I trust',
+  'Make room for grief',
+  'Feel more present with family',
+  'Build a plan I can keep',
+];
+
 RiskBand computeRiskBand(List<int> phq9, SafetyCheck safety) {
   final item9 = phq9.length >= 9 ? phq9[8] : 0;
   if (safety == SafetyCheck.urgent || item9 >= 2) return RiskBand.red;
@@ -245,6 +259,8 @@ class IntakeRecord {
     required this.riskBand,
     required this.recommendedTrack,
     required this.completedAt,
+    this.selectedTrack,
+    this.trackChangedAt,
     this.version = '1.0',
   }) : assert(phq9.length == 9),
        assert(gad7.length == 7);
@@ -264,7 +280,14 @@ class IntakeRecord {
   final SafetyCheck safetyCheck;
   final RiskBand riskBand;
   final Track recommendedTrack;
+
+  /// The track the person confirmed. Older records fall back to the
+  /// recommendation from intake.
+  final Track? selectedTrack;
+  final DateTime? trackChangedAt;
   final DateTime completedAt;
+
+  Track get track => selectedTrack ?? recommendedTrack;
 
   int get phq9Score => phq9.fold(0, (total, value) => total + value);
   int get gad7Score => gad7.fold(0, (total, value) => total + value);
@@ -279,6 +302,33 @@ class IntakeRecord {
   };
 
   String get timeLabel => timePerDay >= 15 ? '15+ min' : '$timePerDay min';
+
+  IntakeRecord copyWith({
+    List<String>? goals,
+    Track? selectedTrack,
+    DateTime? trackChangedAt,
+  }) {
+    return IntakeRecord(
+      version: version,
+      lifeStage: lifeStage,
+      concern: concern,
+      duration: duration,
+      impact: impact,
+      goals: goals ?? this.goals,
+      language: language,
+      faithLens: faithLens,
+      timePerDay: timePerDay,
+      supportPreference: supportPreference,
+      phq9: phq9,
+      gad7: gad7,
+      safetyCheck: safetyCheck,
+      riskBand: riskBand,
+      recommendedTrack: recommendedTrack,
+      selectedTrack: selectedTrack ?? this.selectedTrack,
+      trackChangedAt: trackChangedAt ?? this.trackChangedAt,
+      completedAt: completedAt,
+    );
+  }
 
   Map<String, dynamic> toJson() => {
     'version': version,
@@ -296,6 +346,8 @@ class IntakeRecord {
     'safetyCheck': safetyCheck.storageKey,
     'riskBand': riskBand.storageKey,
     'recommendedTrack': recommendedTrack.storageKey,
+    'selectedTrack': selectedTrack?.storageKey,
+    'trackChangedAt': trackChangedAt?.toIso8601String(),
     'completedAt': completedAt.toIso8601String(),
   };
 
@@ -307,6 +359,20 @@ class IntakeRecord {
               .where((goal) => goal.trim().isNotEmpty)
               .toList()
         : <String>[];
+    final recommendedTrack = _byKey(
+      Track.values,
+      json['recommendedTrack'],
+      (value) => value.storageKey,
+      Track.professional,
+    );
+    final selectedTrack = json['selectedTrack'] == null
+        ? null
+        : _byKey(
+            Track.values,
+            json['selectedTrack'],
+            (value) => value.storageKey,
+            recommendedTrack,
+          );
     return IntakeRecord(
       version: json['version'] as String? ?? '1.0',
       lifeStage: _byKey(
@@ -362,17 +428,25 @@ class IntakeRecord {
         (value) => value.storageKey,
         RiskBand.green,
       ),
-      recommendedTrack: _byKey(
-        Track.values,
-        json['recommendedTrack'],
-        (value) => value.storageKey,
-        Track.professional,
+      recommendedTrack: recommendedTrack,
+      selectedTrack: selectedTrack,
+      trackChangedAt: DateTime.tryParse(
+        json['trackChangedAt'] as String? ?? '',
       ),
       completedAt:
           DateTime.tryParse(json['completedAt'] as String? ?? '') ??
           DateTime.now(),
     );
   }
+}
+
+T intakeByKey<T>(
+  List<T> values,
+  Object? raw,
+  String Function(T value) keyOf,
+  T fallback,
+) {
+  return _byKey(values, raw, keyOf, fallback);
 }
 
 T _byKey<T>(

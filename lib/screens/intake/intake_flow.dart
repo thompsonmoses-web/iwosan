@@ -37,9 +37,94 @@ class _IntakeFlowState extends State<IntakeFlow> {
   bool _crisisOpened = false;
   bool _crisisShownForRisk = false;
   bool _busy = false;
+  bool _draftLoaded = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_draftLoaded) return;
+    _draftLoaded = true;
+    final draft = AppScope.of(context).intakeDraft;
+    if (draft == null) return;
+
+    _step = ((draft['step'] as num?)?.toInt() ?? 0).clamp(
+      0,
+      _totalSteps - 1,
+    );
+    _lifeStage = _optionalByKey(
+      LifeStage.values,
+      draft['lifeStage'],
+      (value) => value.storageKey,
+    );
+    _concern = _optionalByKey(
+      Concern.values,
+      draft['concern'],
+      (value) => value.storageKey,
+    );
+    _duration = _optionalByKey(
+      DurationBand.values,
+      draft['duration'],
+      (value) => value.storageKey,
+    );
+    _impact = ((draft['impact'] as num?)?.toInt() ?? 3).clamp(1, 5);
+    _goals
+      ..clear()
+      ..addAll(_restoreGoals(draft['goals']));
+    _language =
+        _optionalByKey(
+          LanguagePreference.values,
+          draft['language'],
+          (value) => value.storageKey,
+        ) ??
+        LanguagePreference.english;
+    _faithLens =
+        _optionalByKey(
+          FaithLens.values,
+          draft['faithLens'],
+          (value) => value.storageKey,
+        ) ??
+        FaithLens.preferNotToSay;
+    _timePerDay = ((draft['timePerDay'] as num?)?.toInt() ?? 10).clamp(
+      2,
+      15,
+    );
+    _support = _optionalByKey(
+      SupportPreference.values,
+      draft['supportPreference'],
+      (value) => value.storageKey,
+    );
+    final phq9 = _restoreAnswers(draft['phq9'], 9);
+    final gad7 = _restoreAnswers(draft['gad7'], 7);
+    for (var index = 0; index < _phq9.length; index++) {
+      _phq9[index] = phq9[index];
+    }
+    for (var index = 0; index < _gad7.length; index++) {
+      _gad7[index] = gad7[index];
+    }
+    _safety = _optionalByKey(
+      SafetyCheck.values,
+      draft['safetyCheck'],
+      (value) => value.storageKey,
+    );
+    _crisisShownForRisk = draft['crisisShownForRisk'] as bool? ?? false;
+
+    if (_step > 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Picking up where you left off.')),
+        );
+      });
+    }
+  }
+
+  void _update(VoidCallback change) {
+    setState(change);
+    _saveDraft();
+  }
 
   void _setStep(int step) {
-    setState(() => _step = step);
+    _update(() => _step = step);
   }
 
   void _back() {
@@ -48,7 +133,7 @@ class _IntakeFlowState extends State<IntakeFlow> {
 
   void _toggleGoal(String goal) {
     if (_goals.contains(goal)) {
-      setState(() => _goals.remove(goal));
+      _update(() => _goals.remove(goal));
       return;
     }
     if (_goals.length >= 3) {
@@ -61,7 +146,27 @@ class _IntakeFlowState extends State<IntakeFlow> {
       );
       return;
     }
-    setState(() => _goals.add(goal));
+    _update(() => _goals.add(goal));
+  }
+
+  Future<void> _saveDraft() async {
+    final state = AppScope.of(context);
+    await state.saveIntakeDraft({
+      'step': _step,
+      'lifeStage': _lifeStage?.storageKey,
+      'concern': _concern?.storageKey,
+      'duration': _duration?.storageKey,
+      'impact': _impact,
+      'goals': _goals.toList(),
+      'language': _language.storageKey,
+      'faithLens': _faithLens.storageKey,
+      'timePerDay': _timePerDay,
+      'supportPreference': _support?.storageKey,
+      'phq9': _phq9,
+      'gad7': _gad7,
+      'safetyCheck': _safety?.storageKey,
+      'crisisShownForRisk': _crisisShownForRisk,
+    });
   }
 
   Future<void> _openCrisis({bool forRisk = false}) async {
@@ -74,7 +179,7 @@ class _IntakeFlowState extends State<IntakeFlow> {
   }
 
   void _selectSafety(SafetyCheck value) {
-    setState(() => _safety = value);
+    _update(() => _safety = value);
     if (value == SafetyCheck.urgent) {
       _openCrisis(forRisk: true);
     }
@@ -162,13 +267,15 @@ class _IntakeFlowState extends State<IntakeFlow> {
       Navigator.of(context).pop();
       return;
     }
+    await _saveDraft();
+    if (!mounted) return;
     final leave = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Leave your intake?'),
         content: const Text(
-          'Your answers so far will not be saved. You can start again another '
-          'time — nothing is held against you.',
+          'Your answers are saved on this device. You can pick up where you '
+          'left off, or start again another time — nothing is held against you.',
         ),
         actions: [
           TextButton(
@@ -178,7 +285,7 @@ class _IntakeFlowState extends State<IntakeFlow> {
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: TextButton.styleFrom(foregroundColor: AppColors.clay),
-            child: const Text('Leave'),
+            child: const Text('Leave and save'),
           ),
         ],
       ),
@@ -196,22 +303,22 @@ class _IntakeFlowState extends State<IntakeFlow> {
       ),
       1 => IntakeLifeStageStep(
         selected: _lifeStage,
-        onSelect: (value) => setState(() => _lifeStage = value),
+        onSelect: (value) => _update(() => _lifeStage = value),
         onContinue: _continue,
         onBack: _back,
       ),
       2 => IntakeConcernStep(
         concern: _concern,
         duration: _duration,
-        onConcern: (value) => setState(() => _concern = value),
-        onDuration: (value) => setState(() => _duration = value),
+        onConcern: (value) => _update(() => _concern = value),
+        onDuration: (value) => _update(() => _duration = value),
         onContinue: _continue,
         onBack: _back,
       ),
       3 => IntakeImpactStep(
         impact: _impact,
         goals: _goals,
-        onImpact: (value) => setState(() => _impact = value),
+        onImpact: (value) => _update(() => _impact = value),
         onToggleGoal: _toggleGoal,
         onContinue: _continue,
         onBack: _back,
@@ -221,23 +328,25 @@ class _IntakeFlowState extends State<IntakeFlow> {
         faithLens: _faithLens,
         timePerDay: _timePerDay,
         supportPreference: _support,
-        onLanguage: (value) => setState(() => _language = value),
-        onFaithLens: (value) => setState(() => _faithLens = value),
-        onTime: (value) => setState(() => _timePerDay = value),
-        onSupport: (value) => setState(() => _support = value),
+        onLanguage: (value) => _update(() => _language = value),
+        onFaithLens: (value) => _update(() => _faithLens = value),
+        onTime: (value) => _update(() => _timePerDay = value),
+        onSupport: (value) => _update(() => _support = value),
         onContinue: _continue,
         onBack: _back,
       ),
       5 => IntakePhqStep(
         answers: _phq9,
-        onAnswer: (index, value) => setState(() => _phq9[index] = value),
+        onAnswer: (index, value) =>
+            _update(() => _phq9[index] = value),
         onContinue: _continue,
         onBack: _back,
         onOpenSupport: _openCrisis,
       ),
       6 => IntakeGadStep(
         answers: _gad7,
-        onAnswer: (index, value) => setState(() => _gad7[index] = value),
+        onAnswer: (index, value) =>
+            _update(() => _gad7[index] = value),
         onContinue: _continue,
         onBack: _back,
         onOpenSupport: _openCrisis,
@@ -389,6 +498,35 @@ class _IntakeFlowState extends State<IntakeFlow> {
       ),
     );
   }
+}
+
+T? _optionalByKey<T>(
+  List<T> values,
+  Object? raw,
+  String Function(T value) keyOf,
+) {
+  for (final value in values) {
+    if (keyOf(value) == raw) return value;
+  }
+  return null;
+}
+
+List<String> _restoreGoals(Object? raw) {
+  if (raw is! List) return [];
+  return raw
+      .whereType<String>()
+      .map((goal) => goal.trim())
+      .where((goal) => goal.isNotEmpty)
+      .take(3)
+      .toList();
+}
+
+List<int?> _restoreAnswers(Object? raw, int length) {
+  final values = raw is List ? raw : const [];
+  return List<int?>.generate(length, (index) {
+    final value = index < values.length ? values[index] : null;
+    return value is num ? value.toInt().clamp(0, 3) : null;
+  });
 }
 
 class _IntakeTopBar extends StatelessWidget {

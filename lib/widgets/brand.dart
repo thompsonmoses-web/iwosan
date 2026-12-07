@@ -21,20 +21,13 @@ class BrandMark extends StatelessWidget {
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(size * 0.32),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.forestDeep.withValues(alpha: onDark ? 0.16 : 0.22),
-            blurRadius: size * 0.45,
-            offset: Offset(0, size * 0.18),
-          ),
-        ],
       ),
       child: Stack(
         alignment: Alignment.center,
         children: [
           Text(
             'Ì',
-            style: AppTheme.display(
+            style: AppTheme.brand(
               size * 0.58,
               color: foreground,
               height: 1,
@@ -67,13 +60,18 @@ class Wordmark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      'Ìwòsàn',
-      style: AppTheme.display(
-        size,
-        color: color,
-        height: 1,
-        letterSpacing: -0.4,
+    // The wordmark is a fixed brand element, not body copy. Clamping it keeps
+    // headers usable at 200% text without pushing page actions off-screen.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: Text(
+        'Ìwòsàn',
+        style: AppTheme.brand(
+          size,
+          color: color,
+          height: 1,
+          letterSpacing: -0.4,
+        ),
       ),
     );
   }

@@ -7,8 +7,10 @@ import '../../core/app_info.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../models/consent_record.dart';
+import '../../models/daily_loop.dart';
 import '../../models/user_profile.dart';
 import '../../state/app_scope.dart';
+import '../../widgets/care_options_sheet.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/page.dart';
 import '../../widgets/profile_avatar.dart';
@@ -16,9 +18,11 @@ import '../../widgets/quick_exit.dart';
 import '../../widgets/safety_note.dart';
 import '../../widgets/soft_card.dart';
 import '../../widgets/tag.dart';
+import '../care/therapist_space_screen.dart';
 import '../crisis/crisis_screen.dart';
 import '../intake/wellness_map_screen.dart';
 import '../onboarding/consent_document_sheet.dart';
+import 'privacy_safety_screen.dart';
 
 class YouScreen extends StatelessWidget {
   const YouScreen({super.key});
@@ -59,6 +63,24 @@ class YouScreen extends StatelessWidget {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('${type.title} granted')));
     }
+  }
+
+  void _openCareOptions(BuildContext context) {
+    showCareOptionsSheet(
+      context,
+      onOpenSupport: () {
+        Navigator.of(context).pop();
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => const CrisisScreen()));
+      },
+      onOpenTherapistSpace: () {
+        Navigator.of(context).pop();
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const TherapistSpaceScreen()),
+        );
+      },
+    );
   }
 
   Future<void> _exportData(BuildContext context) async {
@@ -118,7 +140,7 @@ class YouScreen extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               'A private, culturally-rooted wellness companion for Nigerian '
-              'adults. Built around small steps, human escalation and strong '
+              'adults. Built around small practices, human escalation and strong '
               'privacy defaults.',
               style: AppTheme.sans(13, color: AppColors.body, height: 1.55),
             ),
@@ -154,6 +176,14 @@ class YouScreen extends StatelessWidget {
     if (profile == null) {
       return const SizedBox.shrink();
     }
+    final intake = state.intake;
+    final wellbeing = intake == null
+        ? null
+        : wellbeingSnapshot(
+            intake: intake,
+            reviews: state.weeklyReviews,
+            checkIns: state.checkIns,
+          );
 
     return AppPage(
       child: Column(
@@ -162,14 +192,9 @@ class YouScreen extends StatelessWidget {
           FadeSlideIn(
             delay: AppMotion.stagger(0),
             child: PageHeader(
+              eyebrow: 'Your space',
               title: 'You',
               subtitle: 'Your private profile, controls and support.',
-              trailing: const Tag(
-                text: 'Local only',
-                icon: Icons.lock_outline_rounded,
-                color: AppColors.forest,
-                background: AppColors.sageSoft,
-              ),
             ),
           ),
           const SizedBox(height: 26),
@@ -221,16 +246,20 @@ class YouScreen extends StatelessWidget {
               ),
             ),
           ),
+          if (wellbeing != null) ...[
+            const SizedBox(height: 20),
+            FadeSlideIn(
+              delay: AppMotion.stagger(2),
+              child: _WellbeingCard(snapshot: wellbeing),
+            ),
+          ],
           const SizedBox(height: 20),
           FadeSlideIn(
             delay: AppMotion.stagger(2),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Privacy & consent',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
+                const SectionLabel('Privacy & consent'),
                 const SizedBox(height: 10),
                 SoftCard(
                   padding: const EdgeInsets.fromLTRB(16, 8, 10, 8),
@@ -253,17 +282,65 @@ class YouScreen extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(height: 20),
+          FadeSlideIn(
+            delay: AppMotion.stagger(3),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SectionLabel('Human care'),
+                const SizedBox(height: 10),
+                SoftCard(
+                  padding: EdgeInsets.zero,
+                  child: _ActionRow(
+                    icon: Icons.video_call_outlined,
+                    title: 'Care options',
+                    subtitle:
+                        'Talk now, the therapist space, and what video therapy '
+                        'will include. The human-care pilot is not live in this '
+                        'build.',
+                    onTap: () => _openCareOptions(context),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          FadeSlideIn(
+            delay: AppMotion.stagger(3),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SectionLabel('Safety controls'),
+                const SizedBox(height: 10),
+                SoftCard(
+                  padding: EdgeInsets.zero,
+                  child: _ActionRow(
+                    icon: Icons.shield_outlined,
+                    title: 'Privacy & safety',
+                    subtitle:
+                        'Session lock, reminders, emergency contact, quick '
+                        'exit and sharing controls.',
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const PrivacySafetyScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
           if (state.intake != null) ...[
             const SizedBox(height: 20),
             FadeSlideIn(
-              delay: AppMotion.stagger(3),
+              delay: AppMotion.stagger(4),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Your wellness data',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
+                  const SectionLabel('Your wellness data'),
                   const SizedBox(height: 10),
                   SoftCard(
                     padding: EdgeInsets.zero,
@@ -292,10 +369,7 @@ class YouScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Data controls',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
+                const SectionLabel('Data controls'),
                 const SizedBox(height: 10),
                 SoftCard(
                   padding: EdgeInsets.zero,
@@ -431,6 +505,155 @@ class YouScreen extends StatelessWidget {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WellbeingCard extends StatelessWidget {
+  const _WellbeingCard({required this.snapshot});
+
+  final WellbeingSnapshot snapshot;
+
+  @override
+  Widget build(BuildContext context) {
+    final delta = snapshot.delta;
+    final message = !snapshot.hasReview
+        ? 'Complete a weekly review to see a reliable comparison with intake.'
+        : snapshot.reliableImprovement
+        ? 'This meets the reliable-improvement threshold from your intake.'
+        : delta >= 3
+        ? 'The last stretch looks a little steadier than intake.'
+        : delta <= -3
+        ? 'The last stretch looks heavier than intake. Support is allowed before it gets worse.'
+        : 'About the same as intake. Steady is still useful information.';
+
+    return SoftCard(
+      color: AppColors.sageSoft,
+      borderColor: AppColors.sage.withValues(alpha: 0.18),
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(child: SectionLabel('Your wellbeing')),
+              MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.4,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.paper,
+                    borderRadius: BorderRadius.circular(99),
+                    border: Border.all(
+                      color: AppColors.sage.withValues(alpha: 0.24),
+                    ),
+                  ),
+                  child: Text(
+                    'PRIVATE',
+                    style: AppTheme.sans(
+                      8.5,
+                      weight: FontWeight.w800,
+                      color: AppColors.forest,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final largeText =
+                  MediaQuery.textScalerOf(context).scale(1) > 1.4 ||
+                  constraints.maxWidth < 230;
+              final score = MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.4,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      '${snapshot.current}',
+                      style: AppTheme.display(
+                        42,
+                        height: 0.95,
+                        color: AppColors.forestDeep,
+                        letterSpacing: -1.2,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        '/ 100',
+                        style: AppTheme.sans(
+                          11,
+                          weight: FontWeight.w700,
+                          color: AppColors.muted,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+              final baseline = Text(
+                'Baseline ${snapshot.baseline}',
+                style: AppTheme.sans(10.5, color: AppColors.muted),
+              );
+              if (largeText) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [score, const SizedBox(height: 2), baseline],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(child: score),
+                  baseline,
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 10),
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(
+              begin: 0,
+              end: (snapshot.current / 100).clamp(0.0, 1.0),
+            ),
+            duration: AppMotion.of(context, AppMotion.slow),
+            curve: AppMotion.ease,
+            builder: (context, value, child) {
+              return ClipRRect(
+                borderRadius: BorderRadius.circular(99),
+                child: LinearProgressIndicator(
+                  value: value,
+                  minHeight: 7,
+                  backgroundColor: AppColors.paper.withValues(alpha: 0.8),
+                  valueColor: const AlwaysStoppedAnimation(AppColors.forest),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 10),
+          Text(
+            message,
+            style: AppTheme.sans(12, color: AppColors.body, height: 1.5),
+          ),
+          if (snapshot.reliableChange) ...[
+            const SizedBox(height: 4),
+            Text(
+              'A change of this size is treated as reliable in the weekly '
+              'check-in, not as a diagnosis.',
+              style: AppTheme.sans(10.5, color: AppColors.muted, height: 1.4),
+            ),
+          ],
         ],
       ),
     );

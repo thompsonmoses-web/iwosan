@@ -16,7 +16,7 @@ bool weekHasReview(int week) => week == 1 || week == 2 || week == 4;
 /// The first, third and fourth weeks carry the concern and track choices from
 /// intake. The middle weeks widen the practice into regulation and connection.
 List<PathMission> buildWeekMissions(IntakeRecord intake, int week) {
-  final track = intake.recommendedTrack;
+  final track = intake.track;
   final concern = intake.concern;
   final safeWeek = week.clamp(1, 4);
 
@@ -29,7 +29,8 @@ List<PathMission> buildWeekMissions(IntakeRecord intake, int week) {
           week: 1,
           day: 1,
           title: _concernMission(concern),
-          detail: 'A small first step shaped by what feels heaviest right now.',
+          detail:
+              'A small first practice shaped by what feels heaviest right now.',
           minutes: 3,
           kind: MissionKind.micro,
           why:
@@ -465,11 +466,11 @@ String nextWeekRequirement({
   final needsReview =
       weekHasReview(week) && reviewForWeek(reviews, week) == null;
   if (done < missionsToUnlock && needsReview) {
-    return '${missionsToUnlock - done} more steps and a Week $week review '
-        'open Week ${week + 1}.';
+    return '${missionsToUnlock - done} more practices and a Week $week '
+        'review open Week ${week + 1}.';
   }
   if (done < missionsToUnlock) {
-    return '${missionsToUnlock - done} more steps open Week ${week + 1}.';
+    return '${missionsToUnlock - done} more practices open Week ${week + 1}.';
   }
   if (needsReview) {
     return 'A short Week $week review opens Week ${week + 1}.';

@@ -20,7 +20,7 @@ class AgeGateStep extends StatelessWidget {
         const SizedBox(height: 14),
         Text(
           'First, a quick\ncheck.',
-          style: AppTheme.display(42, height: 1.02, letterSpacing: -1.2),
+          style: AppTheme.display(30, height: 1.08, letterSpacing: -0.8),
         ),
         const SizedBox(height: 16),
         Text(

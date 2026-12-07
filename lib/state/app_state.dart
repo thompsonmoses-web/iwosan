@@ -4,11 +4,18 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/app_info.dart';
+import '../core/pin.dart';
+import '../core/supabase_config.dart';
+import '../data/supabase_bootstrap.dart';
+import '../data/supabase_repository.dart';
+import '../models/app_settings.dart';
 import '../models/consent_record.dart';
 import '../models/daily_loop.dart';
 import '../models/intake.dart';
 import '../models/journal_entry.dart';
 import '../models/user_profile.dart';
+
+enum SyncStatus { local, syncing, synced, offline }
 
 class AppState extends ChangeNotifier {
   AppState._(
@@ -19,6 +26,9 @@ class AppState extends ChangeNotifier {
     this._missionRecords,
     this._weeklyReviews,
     this._journalEntries,
+    this._settings,
+    this._intakeDraft,
+    this._events,
   );
 
   static const storageKey = 'iwosan.profile.v1';
@@ -27,6 +37,10 @@ class AppState extends ChangeNotifier {
   static const missionStorageKey = 'iwosan.missions.v1';
   static const weeklyReviewStorageKey = 'iwosan.reviews.v1';
   static const journalStorageKey = 'iwosan.journal.v1';
+  static const settingsStorageKey = 'iwosan.settings.v1';
+  static const intakeDraftStorageKey = 'iwosan.intakeDraft.v1';
+  static const eventsStorageKey = 'iwosan.events.v1';
+  static const pendingSyncStorageKey = 'iwosan.pendingSync.v1';
 
   final SharedPreferences _prefs;
   UserProfile? _profile;
@@ -35,17 +49,46 @@ class AppState extends ChangeNotifier {
   Map<String, DayMissionRecord> _missionRecords;
   List<WeeklyReview> _weeklyReviews;
   List<JournalEntry> _journalEntries;
+  AppSettings _settings;
+  Map<String, dynamic>? _intakeDraft;
+  List<Map<String, dynamic>> _events;
+  SupabaseRepository? _remote;
+  SyncStatus _syncStatus = SyncStatus.local;
+  int _localRevision = 0;
+  bool _locked = false;
 
   UserProfile? get profile => _profile;
   IntakeRecord? get intake => _intake;
   bool get hasIntake => _intake != null;
   bool get isOnboarded => _profile?.onboardingComplete ?? false;
   bool get isAnonymous => true;
+  AppSettings get settings => _settings;
+  Map<String, dynamic>? get intakeDraft => _intakeDraft;
+  bool get hasIntakeDraft => _intakeDraft != null && _intakeDraft!.isNotEmpty;
+  List<Map<String, dynamic>> get events => List.unmodifiable(_events);
+  bool get isLocked => _locked;
   List<DailyCheckIn> get checkIns => List.unmodifiable(_checkIns);
   Map<String, DayMissionRecord> get missionRecords =>
       Map.unmodifiable(_missionRecords);
   List<WeeklyReview> get weeklyReviews => List.unmodifiable(_weeklyReviews);
   List<JournalEntry> get journalEntries => List.unmodifiable(_journalEntries);
+
+  SyncStatus get syncStatus => _syncStatus;
+  bool get isCloudConfigured => SupabaseConfig.isConfigured;
+
+  String get syncStatusLabel => switch (_syncStatus) {
+    SyncStatus.local => 'Local only',
+    SyncStatus.syncing => 'Syncing',
+    SyncStatus.synced => 'Private sync',
+    SyncStatus.offline => 'Offline',
+  };
+
+  String get syncStatusDetail => switch (_syncStatus) {
+    SyncStatus.local => 'Saved on this device',
+    SyncStatus.syncing => 'Connecting to your private space',
+    SyncStatus.synced => 'Protected by your anonymous account',
+    SyncStatus.offline => 'Saved here; cloud sync is paused',
+  };
 
   DailyCheckIn? checkInForDay(String dayKey) {
     for (final entry in _checkIns) {
@@ -76,7 +119,10 @@ class AppState extends ChangeNotifier {
     final missionRecords = _restoreMissionRecords(prefs);
     final reviews = _restoreWeeklyReviews(prefs);
     final journalEntries = _restoreJournalEntries(prefs);
-    return AppState._(
+    final settings = _restoreSettings(prefs);
+    final draft = _restoreIntakeDraft(prefs);
+    final events = _restoreEvents(prefs);
+    final state = AppState._(
       prefs,
       profile,
       intake,
@@ -84,7 +130,13 @@ class AppState extends ChangeNotifier {
       missionRecords,
       reviews,
       journalEntries,
+      settings,
+      draft,
+      events,
     );
+    // A configured PIN protects the app at launch as well as after backgrounding.
+    state._locked = settings.sessionLockEnabled && settings.hasPin;
+    return state;
   }
 
   static UserProfile? _restoreProfile(SharedPreferences prefs) {
@@ -184,6 +236,43 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  static AppSettings _restoreSettings(SharedPreferences prefs) {
+    final raw = prefs.getString(settingsStorageKey);
+    if (raw == null || raw.isEmpty) return const AppSettings();
+    try {
+      final map = jsonDecode(raw) as Map<String, dynamic>;
+      return AppSettings.fromJson(map);
+    } catch (error) {
+      debugPrint('Iwosan: could not restore settings — $error');
+      return const AppSettings();
+    }
+  }
+
+  static Map<String, dynamic>? _restoreIntakeDraft(SharedPreferences prefs) {
+    final raw = prefs.getString(intakeDraftStorageKey);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final map = jsonDecode(raw);
+      return map is Map<String, dynamic> ? map : null;
+    } catch (error) {
+      debugPrint('Iwosan: could not restore intake draft — $error');
+      return null;
+    }
+  }
+
+  static List<Map<String, dynamic>> _restoreEvents(SharedPreferences prefs) {
+    final raw = prefs.getString(eventsStorageKey);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return [];
+      return decoded.whereType<Map<String, dynamic>>().toList();
+    } catch (error) {
+      debugPrint('Iwosan: could not restore local events — $error');
+      return [];
+    }
+  }
+
   Future<void> completeOnboarding({
     required String pseudonym,
     required Iterable<ConsentType> granted,
@@ -208,6 +297,7 @@ class AppState extends ChangeNotifier {
       onboardingComplete: true,
     );
     await _persist();
+    await trackEvent('onboarding_completed');
     notifyListeners();
   }
 
@@ -253,6 +343,12 @@ class AppState extends ChangeNotifier {
   Future<void> saveIntake(IntakeRecord record) async {
     _intake = record;
     await _prefs.setString(intakeStorageKey, jsonEncode(record.toJson()));
+    await clearIntakeDraft();
+    await trackEvent('intake_completed', {
+      'riskBand': record.riskBand.storageKey,
+      'track': record.track.storageKey,
+      'recommendedTrack': record.recommendedTrack.storageKey,
+    });
     notifyListeners();
   }
 
@@ -260,6 +356,131 @@ class AppState extends ChangeNotifier {
     await _prefs.remove(intakeStorageKey);
     _intake = null;
     notifyListeners();
+  }
+
+  Future<void> selectTrack(Track track) async {
+    final current = _intake;
+    if (current == null || current.track == track) return;
+    final updated = current.copyWith(
+      selectedTrack: track,
+      trackChangedAt: DateTime.now(),
+    );
+    _intake = updated;
+    await _prefs.setString(intakeStorageKey, jsonEncode(updated.toJson()));
+    await trackEvent('track_switched', {
+      'from': current.track.storageKey,
+      'to': track.storageKey,
+    });
+    notifyListeners();
+  }
+
+  Future<void> updateIntakeGoals(List<String> goals) async {
+    final current = _intake;
+    if (current == null) return;
+    final cleaned = goals
+        .map((goal) => goal.trim())
+        .where((goal) => goal.isNotEmpty)
+        .toSet()
+        .take(3)
+        .toList();
+    final updated = current.copyWith(goals: cleaned);
+    _intake = updated;
+    await _prefs.setString(intakeStorageKey, jsonEncode(updated.toJson()));
+    notifyListeners();
+  }
+
+  Future<void> saveIntakeDraft(Map<String, dynamic> draft) async {
+    _intakeDraft = Map<String, dynamic>.from(draft);
+    await _prefs.setString(intakeDraftStorageKey, jsonEncode(_intakeDraft));
+    notifyListeners();
+  }
+
+  Future<void> clearIntakeDraft() async {
+    if (_intakeDraft == null) return;
+    _intakeDraft = null;
+    await _prefs.remove(intakeDraftStorageKey);
+    notifyListeners();
+  }
+
+  Future<void> updateSettings(AppSettings settings) async {
+    _settings = settings;
+    if (!settings.sessionLockEnabled) _locked = false;
+    await _prefs.setString(
+      settingsStorageKey,
+      jsonEncode(settings.toJson()),
+    );
+    notifyListeners();
+  }
+
+  Future<void> setPin(String pin) async {
+    if (!isValidPin(pin)) {
+      throw ArgumentError.value(pin, 'pin', 'Use exactly four digits.');
+    }
+    final salt = newPinSalt();
+    _settings = _settings.copyWith(
+      sessionLockEnabled: true,
+      pinHash: hashPin(pin, salt),
+      pinSalt: salt,
+    );
+    await _prefs.setString(
+      settingsStorageKey,
+      jsonEncode(_settings.toJson()),
+    );
+    notifyListeners();
+  }
+
+  Future<void> disableSessionLock() async {
+    _settings = _settings.copyWith(
+      sessionLockEnabled: false,
+      clearPin: true,
+    );
+    _locked = false;
+    await _prefs.setString(
+      settingsStorageKey,
+      jsonEncode(_settings.toJson()),
+    );
+    notifyListeners();
+  }
+
+  bool verifyPin(String pin) {
+    final salt = _settings.pinSalt;
+    final digest = _settings.pinHash;
+    if (salt == null || digest == null) return false;
+    return hashPin(pin, salt) == digest;
+  }
+
+  void lockNow() {
+    if (!_settings.sessionLockEnabled || !_settings.hasPin) return;
+    _locked = true;
+    notifyListeners();
+  }
+
+  bool unlock(String pin) {
+    if (!verifyPin(pin)) return false;
+    _locked = false;
+    notifyListeners();
+    return true;
+  }
+
+  /// Records a local product event only when the person has opted in.
+  /// No message bodies, journal text, names or contact details are recorded.
+  Future<void> trackEvent(
+    String name, [
+    Map<String, Object?> properties = const {},
+  ]) async {
+    if (!_settings.analyticsOptIn) return;
+    _events = [
+      ..._events,
+      {
+        'name': name,
+        'at': DateTime.now().toUtc().toIso8601String(),
+        'properties': properties,
+      },
+    ];
+    if (_events.length > 300) {
+      _events = _events.sublist(_events.length - 300);
+    }
+    await _prefs.setString(eventsStorageKey, jsonEncode(_events));
   }
 
   /// Saves today's check-in, keeping one entry per calendar day.
@@ -281,6 +502,7 @@ class AppState extends ChangeNotifier {
       stored,
     ]..sort((a, b) => a.dayKey.compareTo(b.dayKey));
     await _persistCheckIns();
+    await trackEvent('check_in_saved', {'mood': record.mood});
     notifyListeners();
   }
 
@@ -293,6 +515,9 @@ class AppState extends ChangeNotifier {
   Future<void> saveMissionRecord(DayMissionRecord record) async {
     _missionRecords = {..._missionRecords, record.dayKey: record};
     await _persistMissionRecords();
+    await trackEvent('mission_${record.status.name}', {
+      'week': record.week,
+    });
     notifyListeners();
   }
 
@@ -315,6 +540,10 @@ class AppState extends ChangeNotifier {
       weeklyReviewStorageKey,
       jsonEncode(_weeklyReviews.map((entry) => entry.toJson()).toList()),
     );
+    await trackEvent('weekly_review_saved', {
+      'week': review.week,
+      'riskBand': review.riskBand.storageKey,
+    });
     notifyListeners();
   }
 
@@ -325,6 +554,7 @@ class AppState extends ChangeNotifier {
       entry,
     ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     await _persistJournal();
+    await trackEvent('journal_saved');
     notifyListeners();
   }
 
@@ -347,12 +577,19 @@ class AppState extends ChangeNotifier {
     await _prefs.remove(missionStorageKey);
     await _prefs.remove(weeklyReviewStorageKey);
     await _prefs.remove(journalStorageKey);
+    await _prefs.remove(settingsStorageKey);
+    await _prefs.remove(intakeDraftStorageKey);
+    await _prefs.remove(eventsStorageKey);
     _profile = null;
     _intake = null;
     _checkIns = [];
     _missionRecords = {};
     _weeklyReviews = [];
     _journalEntries = [];
+    _settings = const AppSettings();
+    _intakeDraft = null;
+    _events = [];
+    _locked = false;
     notifyListeners();
   }
 
@@ -368,6 +605,8 @@ class AppState extends ChangeNotifier {
           .toList(),
       'weeklyReviews': _weeklyReviews.map((entry) => entry.toJson()).toList(),
       'journalEntries': _journalEntries.map((entry) => entry.toJson()).toList(),
+      'settings': _settings.toExportJson(),
+      'events': _settings.analyticsOptIn ? _events : const [],
     };
   }
 

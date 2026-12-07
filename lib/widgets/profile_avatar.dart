@@ -25,14 +25,7 @@ class ProfileAvatar extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            background,
-            Color.lerp(background, AppColors.forestDeep, 0.30)!,
-          ],
-        ),
+        color: background,
         shape: BoxShape.circle,
         border: showRing
             ? Border.all(
@@ -40,13 +33,6 @@ class ProfileAvatar extends StatelessWidget {
                 width: 2,
               )
             : null,
-        boxShadow: [
-          BoxShadow(
-            color: background.withValues(alpha: 0.20),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
-          ),
-        ],
       ),
       child: Text(
         initial,

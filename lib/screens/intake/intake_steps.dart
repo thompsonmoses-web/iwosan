@@ -1,11 +1,10 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
 import '../../models/intake.dart';
 import '../../widgets/page.dart';
 import '../../widgets/safety_note.dart';
+import '../../widgets/soft_card.dart';
 import 'intake_widgets.dart';
 
 class IntakeIntroStep extends StatelessWidget {
@@ -23,97 +22,65 @@ class IntakeIntroStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(26),
-          child: Container(
-            decoration: const BoxDecoration(gradient: AppGradients.forest),
-            child: Stack(
-              children: [
-                const Positioned(
-                  right: -70,
-                  bottom: -110,
-                  child: SizedBox(
-                    width: 320,
-                    height: 320,
-                    child: CustomPaint(painter: _MapRingPainter()),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 26, 24, 26),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'PERSONAL WELLNESS MAP',
-                        style: AppTheme.sans(
-                          9.5,
-                          weight: FontWeight.w800,
-                          color: AppColors.sageLight,
-                          letterSpacing: 1.6,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'A map,\nnot a label.',
-                        style: AppTheme.display(
-                          42,
-                          color: AppColors.paper,
-                          height: 1.0,
-                          letterSpacing: -1.3,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 470),
-                        child: Text(
-                          'Nine short steps. About five minutes. We will ask '
-                          'what has been heavy, how you would like support, '
-                          'and what a gentle first week could look like.',
-                          style: AppTheme.sans(
-                            13.5,
-                            color: AppColors.paper.withValues(alpha: 0.76),
-                            height: 1.6,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 22),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: const [
-                          _IntroTag('No diagnosis'),
-                          _IntroTag('No real name'),
-                          _IntroTag('Stored on this device'),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+        const SectionLabel('Personal wellness map'),
+        const SizedBox(height: 12),
+        Text(
+          'A map,\nnot a label.',
+          style: AppTheme.display(
+            34,
+            color: AppColors.forestDeep,
+            height: 1.02,
+            letterSpacing: -0.9,
           ),
         ),
-        const SizedBox(height: 22),
-        const _IntroPoint(
-          icon: Icons.cloud_outlined,
-          title: 'Name the weather',
-          body:
-              'A few questions about what is weighing on you and how long it '
-              'has been there.',
+        const SizedBox(height: 12),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: Text(
+            'Nine short steps. About five minutes. We will ask what has been '
+            'heavy, how you would like support, and what a gentle first week '
+            'could look like.',
+            style: AppTheme.sans(14, color: AppColors.body, height: 1.6),
+          ),
         ),
-        const _IntroPoint(
-          icon: Icons.alt_route_rounded,
-          title: 'Choose a starting rhythm',
-          body:
-              'Your time, language, faith lens and support preference shape '
-              'the first four weeks.',
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: const [
+            _IntroTag('No diagnosis'),
+            _IntroTag('No real name'),
+            _IntroTag('Stored on this device'),
+          ],
         ),
-        const _IntroPoint(
-          icon: Icons.favorite_border_rounded,
-          title: 'Keep a human nearby',
-          body:
-              'If anything suggests you need more than this app, we will put '
-              'real support in front of you.',
+        const SizedBox(height: 24),
+        SoftCard(
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 4),
+          child: const Column(
+            children: [
+              _IntroPoint(
+                icon: Icons.cloud_outlined,
+                title: 'Name the weather',
+                body:
+                    'A few questions about what is weighing on you and how '
+                    'long it has been there.',
+              ),
+              _IntroPoint(
+                icon: Icons.alt_route_rounded,
+                title: 'Choose a starting rhythm',
+                body:
+                    'Your time, language, faith lens and support preference '
+                    'shape the first four weeks.',
+              ),
+              _IntroPoint(
+                icon: Icons.favorite_border_rounded,
+                title: 'Keep a human nearby',
+                body:
+                    'If anything suggests you need more than this app, we will '
+                    'put real support in front of you.',
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 18),
         IntakeStepActions(
@@ -161,7 +128,7 @@ class IntakeLifeStageStep extends StatelessWidget {
           eyebrow: 'Step 2 · Your season',
           title: 'Where are you\nright now?',
           subtitle:
-              'This helps us choose the examples, language and small missions '
+              'This helps us choose the examples, language and small practices '
               'that fit your real life. There is no wrong answer.',
         ),
         const SizedBox(height: 22),
@@ -274,17 +241,7 @@ class IntakeImpactStep extends StatelessWidget {
     required this.onBack,
   });
 
-  static const goalOptions = [
-    'Sleep better',
-    'Feel calmer day to day',
-    'Understand my patterns',
-    'Set healthier boundaries',
-    'Rebuild my routine',
-    'Talk to someone I trust',
-    'Make room for grief',
-    'Feel more present with family',
-    'Build a plan I can keep',
-  ];
+  static const goalOptions = intakeGoalOptions;
 
   final int impact;
   final Set<String> goals;
@@ -814,19 +771,16 @@ class IntakeReviewStep extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            gradient: AppGradients.forest,
-            borderRadius: BorderRadius.circular(20),
+            color: bandBackground,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: bandColor.withValues(alpha: 0.24)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Icon(
-                    _riskIcon(intake.riskBand),
-                    size: 18,
-                    color: AppColors.gold,
-                  ),
+                  Icon(_riskIcon(intake.riskBand), size: 18, color: bandColor),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -834,7 +788,7 @@ class IntakeReviewStep extends StatelessWidget {
                       style: AppTheme.sans(
                         9.5,
                         weight: FontWeight.w800,
-                        color: AppColors.sageLight,
+                        color: bandColor,
                         letterSpacing: 1.4,
                       ),
                     ),
@@ -846,7 +800,7 @@ class IntakeReviewStep extends StatelessWidget {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: bandBackground,
+                      color: AppColors.paper,
                       borderRadius: BorderRadius.circular(99),
                     ),
                     child: Text(
@@ -864,10 +818,10 @@ class IntakeReviewStep extends StatelessWidget {
               Text(
                 intake.riskBand.weather,
                 style: AppTheme.display(
-                  29,
-                  color: AppColors.paper,
-                  height: 1.05,
-                  letterSpacing: -0.6,
+                  26,
+                  color: AppColors.forestDeep,
+                  height: 1.08,
+                  letterSpacing: -0.5,
                 ),
               ),
               const SizedBox(height: 8),
@@ -875,7 +829,7 @@ class IntakeReviewStep extends StatelessWidget {
                 intake.riskBand.description,
                 style: AppTheme.sans(
                   12.5,
-                  color: AppColors.paper.withValues(alpha: 0.74),
+                  color: AppColors.body,
                   height: 1.55,
                 ),
               ),
@@ -954,13 +908,18 @@ class _IntroTag extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: AppColors.paper.withValues(alpha: 0.08),
+        color: AppColors.sageSoft,
         borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: AppColors.paper.withValues(alpha: 0.10)),
+        border: Border.all(color: AppColors.sageLight),
       ),
       child: Text(
         label,
-        style: AppTheme.sans(10, color: AppColors.sageLight, height: 1.2),
+        style: AppTheme.sans(
+          10,
+          weight: FontWeight.w600,
+          color: AppColors.forest,
+          height: 1.2,
+        ),
       ),
     );
   }
@@ -1072,47 +1031,6 @@ class _ReviewRow extends StatelessWidget {
       ),
     );
   }
-}
-
-class _MapRingPainter extends CustomPainter {
-  const _MapRingPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width * 0.82, size.height * 0.8);
-    for (var index = 0; index < 5; index++) {
-      canvas.drawCircle(
-        center,
-        45.0 + index * 36,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1
-          ..color = AppColors.paper.withValues(alpha: 0.11 - index * 0.016),
-      );
-    }
-    final arc = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.3
-      ..color = AppColors.gold.withValues(alpha: 0.4);
-    canvas.drawArc(
-      Rect.fromCircle(
-        center: Offset(size.width * 0.78, size.height * 0.78),
-        radius: math.min(size.width, size.height) * 0.28,
-      ),
-      math.pi * 1.15,
-      math.pi * 0.55,
-      false,
-      arc,
-    );
-    canvas.drawCircle(
-      Offset(size.width * 0.95, size.height * 0.22),
-      4,
-      Paint()..color = AppColors.gold,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 String _impactLabel(int value) => switch (value) {
