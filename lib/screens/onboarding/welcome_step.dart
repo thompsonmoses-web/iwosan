@@ -31,7 +31,7 @@ class WelcomeStep extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SectionLabel('Start here'),
+              const SectionLabel('A private care space'),
               const SizedBox(height: 12),
               Text(
                 'Welcome',
@@ -71,7 +71,7 @@ class WelcomeStep extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'A private space for what you’re carrying',
+                  'Care for clients and therapists.',
                   style: AppTheme.sans(
                     15,
                     weight: FontWeight.w700,
@@ -81,59 +81,119 @@ class WelcomeStep extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Small, culturally rooted steps for everyday wellbeing.',
+                  'Self-guided tools for what you’re carrying, with a path '
+                  'toward verified therapist support when you need more. '
+                  'Therapist accounts and live sessions are not enabled in '
+                  'this review build.',
                   style: AppTheme.sans(13, height: 1.5, color: AppColors.body),
                 ),
               ],
             ),
           ),
         ),
-        const SizedBox(height: 30),
+        const SizedBox(height: 26),
         FadeSlideIn(
           delay: AppMotion.stagger(2),
-          child: GradientButton(label: 'Get started', onPressed: onStart),
-        ),
-        const SizedBox(height: 14),
-        FadeSlideIn(
-          delay: AppMotion.stagger(3),
-          child: Center(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-              decoration: BoxDecoration(
-                color: AppColors.cream.withValues(alpha: 0.82),
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(
-                  color: AppColors.line.withValues(alpha: 0.8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SectionLabel('For clients'),
+              const SizedBox(height: 10),
+              GradientButton(label: 'Get started', onPressed: onStart),
+              const SizedBox(height: 10),
+              Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.cream.withValues(alpha: 0.82),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: AppColors.line.withValues(alpha: 0.8),
+                    ),
+                  ),
+                  child: Text(
+                    'No sign-up  ·  No real name  ·  Leave anytime',
+                    textAlign: TextAlign.center,
+                    style: AppTheme.sans(
+                      11.5,
+                      weight: FontWeight.w600,
+                      color: AppColors.forest,
+                    ),
+                  ),
                 ),
               ),
-              child: Text(
-                'No sign-up  ·  No real name  ·  Leave anytime',
-                textAlign: TextAlign.center,
-                style: AppTheme.sans(
-                  11.5,
-                  weight: FontWeight.w600,
-                  color: AppColors.forest,
-                ),
-              ),
-            ),
+            ],
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 18),
         FadeSlideIn(
-          delay: AppMotion.stagger(4),
-          child: Center(
-            child: TextButton.icon(
-              onPressed: onTherapist,
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.forest,
-                textStyle: AppTheme.sans(12, weight: FontWeight.w700),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
+          delay: AppMotion.stagger(3),
+          child: SoftCard(
+            onTap: onTherapist,
+            color: AppColors.cream.withValues(alpha: 0.92),
+            borderColor: AppColors.line,
+            padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: AppColors.forestSoft,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.badge_outlined,
+                    color: AppColors.forest,
+                    size: 20,
+                  ),
                 ),
-              ),
-              icon: const Icon(Icons.badge_outlined, size: 15),
-              label: const Text('For therapists'),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'For therapists',
+                        style: AppTheme.sans(
+                          10,
+                          weight: FontWeight.w700,
+                          letterSpacing: 0.8,
+                          color: AppColors.body,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'I’m a therapist',
+                        style: AppTheme.sans(
+                          14.5,
+                          weight: FontWeight.w700,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Preview the therapist space and pilot. Accounts and '
+                        'live sessions are not enabled yet.',
+                        style: AppTheme.sans(
+                          11.5,
+                          color: AppColors.body,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 18,
+                  color: AppColors.forest,
+                ),
+              ],
             ),
           ),
         ),
