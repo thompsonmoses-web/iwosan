@@ -39,6 +39,10 @@ secrets (Settings → Secrets and variables → Actions):
 
 Never add the `service_role` key to GitHub Actions or the Flutter build.
 
+If the Cloudflare credentials are absent, the workflow checks for them and skips
+the optional deploy with a successful run. GitHub Pages remains the working
+review deployment.
+
 The account build also reads the repository variable `AUTH_ENABLED`. Leave it
 unset or `false` for the public review build. Set it to `true` only after the
 gates in [`supabase/README.md`](supabase/README.md) are satisfied. The optional
