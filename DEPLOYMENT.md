@@ -157,7 +157,8 @@ Row-level security scopes roles and applications to `auth.uid()`.
 Before enabling accounts, test the reset email and recovery redirect with a
 disposable account. Confirm that the reset request is generic, the link signs in,
 and the signed-in Change password screen works. Reset delivery is not verified by
-the local test suite.
+the local test suite. Also revoke a test session or let it expire and confirm the
+app clears the signed-in view when Supabase emits a sign-out event.
 
 Anonymous sign-ins are only needed for the unused optional cloud-sync scaffold;
 real accounts do not create anonymous users. Do not enable anonymous auth just

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -58,6 +59,7 @@ class AppState extends ChangeNotifier {
   final AuthService _auth;
   AuthIdentity? _authIdentity;
   TherapistApplication? _therapistApplication;
+  StreamSubscription<AuthSessionEvent>? _authSubscription;
   final SyncStatus _syncStatus = SyncStatus.local;
   bool _locked = false;
 
@@ -161,8 +163,43 @@ class AppState extends ChangeNotifier {
     );
     // A configured PIN protects the app at launch as well as after backgrounding.
     state._locked = settings.sessionLockEnabled && settings.hasPin;
+    state._listenForAuthChanges();
     await state._restoreAuthSession();
     return state;
+  }
+
+  void _listenForAuthChanges() {
+    if (!_auth.isAvailable) return;
+    _authSubscription = _auth.authEvents.listen(
+      _handleAuthEvent,
+      onError: (Object error, StackTrace stackTrace) {
+        debugPrint('Iwosan: account session event failed — $error');
+      },
+    );
+  }
+
+  void _handleAuthEvent(AuthSessionEvent event) {
+    switch (event.type) {
+      case AuthSessionEventType.signedOut:
+        if (_authIdentity == null && _therapistApplication == null) return;
+        _authIdentity = null;
+        _therapistApplication = null;
+        notifyListeners();
+      case AuthSessionEventType.userUpdated:
+        final identity = event.identity;
+        if (identity == null) return;
+        _authIdentity = identity;
+        notifyListeners();
+      case AuthSessionEventType.passwordRecovery:
+      case AuthSessionEventType.sessionChanged:
+        return;
+    }
+  }
+
+  @override
+  void dispose() {
+    _authSubscription?.cancel();
+    super.dispose();
   }
 
   Future<void> _restoreAuthSession() async {

@@ -114,8 +114,10 @@ Implemented:
   video gates are in [`VIDEO_THERAPY_SPEC.md`](VIDEO_THERAPY_SPEC.md).
 - A gated real-account foundation: separate client and therapist email/password
   entry, a server-side therapist application and status screen, a
-  client/therapist root gate, a generic reset-email request and a signed-in
-  password-change screen. It is built but **not enabled** in the public build.
+  client/therapist root gate, a generic reset-email request, a signed-in
+  password-change screen, and a listener that clears the local signed-in view
+  when the server signs the session out. It is built but **not enabled** in the
+  public build.
   There is no fake therapist account, client list, availability or live session.
   Reset email delivery and the recovery redirect have not been verified against
   a live project. The Supabase schema, RLS policies and activation checklist are
@@ -228,7 +230,7 @@ flutter analyze
 flutter test
 ```
 
-The suite contains 82 tests covering onboarding, consent, local restoration,
+The suite contains 84 tests covering onboarding, consent, local restoration,
 the full intake, intake draft save/resume, draft-aware Path, post-map track
 choice, risk-band logic, immediate crisis routing, daily check-in and practice
 persistence, the check-in-to-next-practice handoff, weekly review and progression

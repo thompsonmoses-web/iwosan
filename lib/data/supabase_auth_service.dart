@@ -19,6 +19,26 @@ class SupabaseAuthService implements AuthService {
   @override
   bool get isAvailable => SupabaseConfig.isAuthConfigured;
 
+  @override
+  Stream<AuthSessionEvent> get authEvents async* {
+    if (!isAvailable) return;
+    final client = await _client();
+    yield* client.auth.onAuthStateChange.map((state) {
+      final user = state.session?.user;
+      final identity = user == null || user.isAnonymous
+          ? null
+          : _identity(user);
+      final type = switch (state.event) {
+        AuthChangeEvent.signedOut => AuthSessionEventType.signedOut,
+        AuthChangeEvent.userUpdated => AuthSessionEventType.userUpdated,
+        AuthChangeEvent.passwordRecovery =>
+          AuthSessionEventType.passwordRecovery,
+        _ => AuthSessionEventType.sessionChanged,
+      };
+      return AuthSessionEvent(type, identity: identity);
+    });
+  }
+
   Future<SupabaseClient> _client() async {
     if (!isAvailable) {
       throw const AuthServiceException(

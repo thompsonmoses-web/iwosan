@@ -1,5 +1,28 @@
 import '../models/account.dart';
 
+/// A session event that affects the app's signed-in view.
+///
+/// The app does not use this stream to grant roles or create accounts. It only
+/// clears a stale session or refreshes the email shown after a server-side
+/// change.
+enum AuthSessionEventType {
+  signedOut,
+  userUpdated,
+  passwordRecovery,
+  sessionChanged,
+}
+
+class AuthSessionEvent {
+  const AuthSessionEvent(this.type, {this.identity});
+
+  const AuthSessionEvent.signedOut()
+    : type = AuthSessionEventType.signedOut,
+      identity = null;
+
+  final AuthSessionEventType type;
+  final AuthIdentity? identity;
+}
+
 /// The account operations the app needs.
 ///
 /// Keeping this interface small makes the role rules testable without a live
@@ -7,6 +30,8 @@ import '../models/account.dart';
 /// tests use an explicit fake and never point at a real project.
 abstract class AuthService {
   bool get isAvailable;
+
+  Stream<AuthSessionEvent> get authEvents;
 
   Future<AuthIdentity?> currentIdentity();
 

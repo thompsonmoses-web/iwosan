@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -153,6 +154,47 @@ void main() {
     );
     expect(state.isSignedIn, isFalse);
     expect(fake.signOutCalls, 1);
+  });
+
+  test('a server sign-out clears the local signed-in view', () async {
+    SharedPreferences.setMockInitialValues({});
+    final fake = _FakeAuth(
+      identity: const AuthIdentity(
+        id: 'therapist-1',
+        email: 'therapist@example.com',
+        audience: AccountAudience.therapist,
+      ),
+      application: _application(TherapistVerificationStatus.verified),
+    );
+    final state = await AppState.load(authService: fake);
+    expect(state.isSignedIn, isTrue);
+    expect(state.isVerifiedTherapist, isTrue);
+
+    fake.emit(const AuthSessionEvent.signedOut());
+    await Future<void>.delayed(Duration.zero);
+
+    expect(state.isSignedIn, isFalse);
+    expect(state.isTherapistAccount, isFalse);
+    expect(state.therapistApplication, isNull);
+  });
+
+  test('a user update refreshes the email without changing the role', () async {
+    SharedPreferences.setMockInitialValues({});
+    final fake = _FakeAuth(
+      identity: const AuthIdentity(id: 'client-1', email: 'old@example.com'),
+    );
+    final state = await AppState.load(authService: fake);
+
+    fake.emit(
+      const AuthSessionEvent(
+        AuthSessionEventType.userUpdated,
+        identity: AuthIdentity(id: 'client-1', email: 'new@example.com'),
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    expect(state.accountEmail, 'new@example.com');
+    expect(state.isTherapistAccount, isFalse);
   });
 
   test(
@@ -421,9 +463,15 @@ class _FakeAuth implements AuthService {
   int passwordCalls = 0;
   String? lastResetEmail;
   String? lastPassword;
+  final _events = StreamController<AuthSessionEvent>.broadcast();
+
+  void emit(AuthSessionEvent event) => _events.add(event);
 
   @override
   bool get isAvailable => true;
+
+  @override
+  Stream<AuthSessionEvent> get authEvents => _events.stream;
 
   @override
   Future<AuthIdentity?> currentIdentity() async => identity;
