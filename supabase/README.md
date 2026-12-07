@@ -6,9 +6,11 @@ production launch.
 ## Current gate
 
 Real email/password accounts and therapist applications must stay disabled until
-the owner has signed the blocking decisions in `../OWNER_DECISIONS.md`
-(including D-19–D-23), a DPIA exists, RLS has been independently tested, and a
-named human process exists for therapist verification and safety escalation.
+the owner has signed the blocking backend, identity, encryption and retention
+decisions in `../OWNER_DECISIONS.md` (D-02, D-03, D-04 and D-10), a DPIA exists,
+RLS has been independently tested, and a named human process exists for therapist
+verification and safety escalation. Video therapy has separate clinical gates
+(D-19–D-23); enabling accounts does not enable live care.
 
 The public GitHub Pages build does not set `AUTH_ENABLED`, so it deliberately
 shows an honest “not configured” state and does not collect an email or

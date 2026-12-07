@@ -133,8 +133,10 @@ made.
 ## Supabase accounts
 
 The account foundation is in [`supabase/`](supabase/README.md). It is **not**
-live by default and must not be enabled until the owner signs D-19–D-23, the
-DPIA and deletion process exist, and the RLS checks pass.
+live by default and must not be enabled until the owner signs the backend,
+identity, encryption and retention decisions (D-02, D-03, D-04 and D-10), the
+DPIA and deletion process exist, and the RLS checks pass. Video therapy has
+separate clinical gates (D-19–D-23).
 
 Required repository variables for an approved build:
 

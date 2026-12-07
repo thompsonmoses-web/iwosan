@@ -118,9 +118,11 @@ Implemented:
   build. There is no fake therapist account, client list, availability or live
   session. The Supabase schema, RLS policies and activation checklist are in
   [`supabase/README.md`](supabase/README.md); live activation still requires the
-  signed owner decisions D-19–D-23, a DPIA and backend credentials. The app binds
-  the first client account to the existing local space to avoid accidental
-  cross-account exposure.
+  signed backend, identity, encryption and retention decisions (D-02, D-03,
+  D-04 and D-10), a DPIA, independent RLS evidence, deletion controls and backend
+  credentials. The video/clinical service has separate gates (D-19–D-23). The
+  app binds the first client account to the existing local space to avoid
+  accidental cross-account exposure.
 - Home now offers a `Private note` shortcut once today’s check-in is saved.
 - Local persistence in `shared_preferences` for the profile, intake, check-ins,
   mission log, weekly reviews and journal notes. Everything is included in data
