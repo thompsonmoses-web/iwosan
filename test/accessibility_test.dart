@@ -12,6 +12,7 @@ import 'package:iwosan/models/intake.dart';
 import 'package:iwosan/models/journal_entry.dart';
 import 'package:iwosan/models/user_profile.dart';
 import 'package:iwosan/screens/daily/check_in_screen.dart';
+import 'package:iwosan/screens/intake/post_intake_video_screen.dart';
 import 'package:iwosan/state/app_state.dart';
 import 'package:iwosan/widgets/warm_background.dart';
 
@@ -179,6 +180,27 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Meet a therapist.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('post-intake video screen survives 200% text at 320px', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 740);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.light, home: const PostIntakeVideoScreen()),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Continue to my space'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mindful breathing'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

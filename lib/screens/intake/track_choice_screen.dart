@@ -9,6 +9,7 @@ import '../../widgets/page.dart';
 import '../../widgets/safety_note.dart';
 import '../../widgets/soft_card.dart';
 import '../../widgets/warm_background.dart';
+import 'post_intake_video_screen.dart';
 
 /// The approved design pack asks people to confirm a starting track after the
 /// Wellness Map. The recommendation comes from intake, but the choice is always
@@ -41,7 +42,9 @@ class _TrackChoiceScreenState extends State<TrackChoiceScreen> {
     await AppScope.of(context).selectTrack(selected);
     if (!mounted) return;
     if (widget.justCompleted) {
-      Navigator.of(context).popUntil((route) => route.isFirst);
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => const PostIntakeVideoScreen()),
+      );
     } else {
       Navigator.of(context).pop(true);
     }
@@ -120,9 +123,8 @@ class _TrackChoiceScreenState extends State<TrackChoiceScreen> {
                       recommended: recommended == Track.values[index],
                       onTap: _saving
                           ? null
-                          : () => setState(
-                              () => _selected = Track.values[index],
-                            ),
+                          : () =>
+                                setState(() => _selected = Track.values[index]),
                     ),
                   ),
                   if (index != Track.values.length - 1)

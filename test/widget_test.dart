@@ -1289,6 +1289,14 @@ void main() {
 
     expect(state.intake?.track, Track.professional);
     expect(state.intake?.trackChangedAt, isNotNull);
+    expect(find.text('A moment\nto settle.'), findsOneWidget);
+    expect(find.text('Mindful breathing'), findsOneWidget);
+    expect(find.text('Anxiety: things you can do'), findsOneWidget);
+    expect(find.text('Sleep: things you can do'), findsOneWidget);
+    expect(find.text('Watch on YouTube'), findsNWidgets(3));
+    expect(find.textContaining('not a diagnosis'), findsOneWidget);
+
+    await tapVisible(tester, find.text('Continue to my space'));
     expect(find.text('A little reminder'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

@@ -14,6 +14,7 @@ import '../../widgets/soft_card.dart';
 import '../../widgets/warm_background.dart';
 import '../crisis/crisis_screen.dart';
 import 'intake_flow.dart';
+import 'post_intake_video_screen.dart';
 import 'track_choice_screen.dart';
 
 class WellnessMapScreen extends StatelessWidget {
@@ -366,8 +367,14 @@ class _MapBody extends StatelessWidget {
             const SizedBox(height: 6),
             Center(
               child: TextButton(
-                onPressed: onClose,
-                child: const Text('Return home with the recommended track'),
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const PostIntakeVideoScreen(),
+                    ),
+                  );
+                },
+                child: const Text('Continue with the recommended track'),
               ),
             ),
           ] else
@@ -457,7 +464,11 @@ class _MapHero extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Icon(_bandIcon(band), size: 17, color: AppColors.sageLight),
+                      Icon(
+                        _bandIcon(band),
+                        size: 17,
+                        color: AppColors.sageLight,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
