@@ -6,8 +6,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/app_info.dart';
 import '../core/pin.dart';
 import '../core/supabase_config.dart';
-import '../data/supabase_bootstrap.dart';
-import '../data/supabase_repository.dart';
+import '../data/auth_service.dart';
+import '../data/supabase_auth_service.dart';
+import '../models/account.dart';
 import '../models/app_settings.dart';
 import '../models/consent_record.dart';
 import '../models/daily_loop.dart';
@@ -29,6 +30,7 @@ class AppState extends ChangeNotifier {
     this._settings,
     this._intakeDraft,
     this._events,
+    this._auth,
   );
 
   static const storageKey = 'iwosan.profile.v1';
@@ -41,6 +43,7 @@ class AppState extends ChangeNotifier {
   static const intakeDraftStorageKey = 'iwosan.intakeDraft.v1';
   static const eventsStorageKey = 'iwosan.events.v1';
   static const pendingSyncStorageKey = 'iwosan.pendingSync.v1';
+  static const accountOwnerStorageKey = 'iwosan.account.owner.v1';
 
   final SharedPreferences _prefs;
   UserProfile? _profile;
@@ -52,16 +55,34 @@ class AppState extends ChangeNotifier {
   AppSettings _settings;
   Map<String, dynamic>? _intakeDraft;
   List<Map<String, dynamic>> _events;
-  SupabaseRepository? _remote;
-  SyncStatus _syncStatus = SyncStatus.local;
-  int _localRevision = 0;
+  final AuthService _auth;
+  AuthIdentity? _authIdentity;
+  TherapistApplication? _therapistApplication;
+  final SyncStatus _syncStatus = SyncStatus.local;
   bool _locked = false;
 
   UserProfile? get profile => _profile;
   IntakeRecord? get intake => _intake;
   bool get hasIntake => _intake != null;
   bool get isOnboarded => _profile?.onboardingComplete ?? false;
-  bool get isAnonymous => true;
+  bool get isAnonymous => !isSignedIn;
+  bool get isSignedIn => _authIdentity != null;
+  bool get authAvailable => _auth.isAvailable;
+  AuthIdentity? get authIdentity => _authIdentity;
+  TherapistApplication? get therapistApplication => _therapistApplication;
+  bool get isTherapistApplicant => _therapistApplication != null;
+  bool get isTherapistAccount =>
+      _authIdentity?.isTherapistEntry == true || isTherapistApplicant;
+  bool get isVerifiedTherapist =>
+      _therapistApplication?.status == TherapistVerificationStatus.verified;
+  String? get accountEmail => _authIdentity?.email;
+  String get accountRoleLabel => isTherapistApplicant
+      ? 'Therapist applicant'
+      : isTherapistAccount
+      ? 'Therapist account'
+      : isSignedIn
+      ? 'Client account'
+      : 'Guest';
   AppSettings get settings => _settings;
   Map<String, dynamic>? get intakeDraft => _intakeDraft;
   bool get hasIntakeDraft => _intakeDraft != null && _intakeDraft!.isNotEmpty;
@@ -86,7 +107,10 @@ class AppState extends ChangeNotifier {
   String get syncStatusDetail => switch (_syncStatus) {
     SyncStatus.local => 'Saved on this device',
     SyncStatus.syncing => 'Connecting to your private space',
-    SyncStatus.synced => 'Protected by your anonymous account',
+    SyncStatus.synced =>
+      isSignedIn
+          ? 'Protected by your account'
+          : 'Protected by your anonymous account',
     SyncStatus.offline => 'Saved here; cloud sync is paused',
   };
 
@@ -111,7 +135,7 @@ class AppState extends ChangeNotifier {
     return _journalEntries.where((entry) => entry.dayKey == dayKey).toList();
   }
 
-  static Future<AppState> load() async {
+  static Future<AppState> load({AuthService? authService}) async {
     final prefs = await SharedPreferences.getInstance();
     final profile = _restoreProfile(prefs);
     final intake = _restoreIntake(prefs);
@@ -133,10 +157,38 @@ class AppState extends ChangeNotifier {
       settings,
       draft,
       events,
+      authService ?? const SupabaseAuthService(),
     );
     // A configured PIN protects the app at launch as well as after backgrounding.
     state._locked = settings.sessionLockEnabled && settings.hasPin;
+    await state._restoreAuthSession();
     return state;
+  }
+
+  Future<void> _restoreAuthSession() async {
+    if (!_auth.isAvailable) return;
+
+    try {
+      final identity = await _auth.currentIdentity();
+      if (identity == null) return;
+
+      final application = await _auth.fetchTherapistApplication();
+      if (!identity.isTherapistEntry && application == null) {
+        await _bindLocalSpaceToClient(identity.id);
+      }
+
+      _authIdentity = identity;
+      _therapistApplication = application;
+    } on AuthServiceException catch (error) {
+      debugPrint('Iwosan: account session was not restored — $error');
+      try {
+        await _auth.signOut();
+      } catch (_) {
+        // The stale session is not shown either way.
+      }
+    } catch (error) {
+      debugPrint('Iwosan: could not restore account session — $error');
+    }
   }
 
   static UserProfile? _restoreProfile(SharedPreferences prefs) {
@@ -301,6 +353,184 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool get hasLocalWellnessData =>
+      _profile != null ||
+      _intake != null ||
+      _checkIns.isNotEmpty ||
+      _missionRecords.isNotEmpty ||
+      _weeklyReviews.isNotEmpty ||
+      _journalEntries.isNotEmpty;
+
+  Future<AuthResult> signInClient({
+    required String email,
+    required String password,
+  }) async {
+    final result = await _auth.signIn(email: email, password: password);
+    final identity = result.identity;
+    if (!result.signedIn || identity == null) return result;
+
+    final TherapistApplication? application;
+    try {
+      application = await _auth.fetchTherapistApplication();
+    } catch (error) {
+      await _auth.signOut();
+      rethrow;
+    }
+
+    if (!identity.isTherapistEntry && application == null) {
+      try {
+        await _bindLocalSpaceToClient(identity.id);
+      } catch (error) {
+        await _auth.signOut();
+        rethrow;
+      }
+    }
+
+    _authIdentity = identity;
+    _therapistApplication = application;
+    notifyListeners();
+    return result;
+  }
+
+  Future<AuthResult> signUpClient({
+    required String email,
+    required String password,
+  }) async {
+    _guardNewClientAccount();
+    final result = await _auth.signUp(
+      email: email,
+      password: password,
+      metadata: const {'account_audience': 'client'},
+    );
+    final identity = result.identity;
+    if (!result.signedIn || identity == null) return result;
+
+    try {
+      await _bindLocalSpaceToClient(identity.id);
+    } catch (error) {
+      await _auth.signOut();
+      rethrow;
+    }
+    _authIdentity = identity;
+    _therapistApplication = null;
+    notifyListeners();
+    return result;
+  }
+
+  Future<AuthResult> signInTherapist({
+    required String email,
+    required String password,
+  }) async {
+    final result = await _auth.signIn(email: email, password: password);
+    final identity = result.identity;
+    if (!result.signedIn || identity == null) return result;
+
+    try {
+      final application = await _auth.fetchTherapistApplication();
+      if (application == null && !identity.isTherapistEntry) {
+        throw const AuthServiceException(
+          'This account has no therapist application. Use client sign-in, or '
+          'create a separate therapist account.',
+        );
+      }
+      _authIdentity = identity;
+      _therapistApplication = application;
+      notifyListeners();
+      return result;
+    } catch (error) {
+      await _auth.signOut();
+      rethrow;
+    }
+  }
+
+  Future<AuthResult> signUpTherapist({
+    required String email,
+    required String password,
+  }) async {
+    final AuthResult result;
+    try {
+      result = await _auth.signUp(
+        email: email,
+        password: password,
+        metadata: const {'account_audience': 'therapist'},
+      );
+    } on AuthServiceException catch (error) {
+      if (error.message.toLowerCase().contains('already exists')) {
+        throw const AuthServiceException(
+          'An account with this email already exists. The therapist entry uses '
+          'a separate account; use a different email, or sign in if this is '
+          'already a therapist account.',
+        );
+      }
+      rethrow;
+    }
+    final identity = result.identity;
+    if (!result.signedIn || identity == null) return result;
+
+    _authIdentity = identity;
+    _therapistApplication = null;
+    notifyListeners();
+    return result;
+  }
+
+  Future<void> signOut() async {
+    await _auth.signOut();
+    _authIdentity = null;
+    _therapistApplication = null;
+    notifyListeners();
+  }
+
+  Future<TherapistApplication?> refreshTherapistApplication() async {
+    if (!isSignedIn) {
+      throw const AuthServiceException(
+        'Sign in before checking a therapist application.',
+      );
+    }
+    final application = await _auth.fetchTherapistApplication();
+    _therapistApplication = application;
+    notifyListeners();
+    return application;
+  }
+
+  Future<TherapistApplication> submitTherapistApplication(
+    TherapistApplicationDraft draft,
+  ) async {
+    if (!isSignedIn) {
+      throw const AuthServiceException(
+        'Sign in before submitting a therapist application.',
+      );
+    }
+    final application = await _auth.submitTherapistApplication(draft);
+    _therapistApplication = application;
+    notifyListeners();
+    return application;
+  }
+
+  void _guardNewClientAccount() {
+    final owner = _prefs.getString(accountOwnerStorageKey);
+    if (hasLocalWellnessData && owner != null) {
+      throw const AuthServiceException(
+        'This device already holds a private local space for another account. '
+        'Delete the local data before creating a different client account.',
+      );
+    }
+  }
+
+  Future<void> _bindLocalSpaceToClient(String accountId) async {
+    final owner = _prefs.getString(accountOwnerStorageKey);
+
+    if (hasLocalWellnessData && owner != null && owner != accountId) {
+      throw const AuthServiceException(
+        'This device already holds a private local space for another account. '
+        'Delete the local data before signing in with a different account.',
+      );
+    }
+
+    if (owner != accountId) {
+      await _prefs.setString(accountOwnerStorageKey, accountId);
+    }
+  }
+
   Future<void> withdrawConsent(ConsentType type) async {
     final current = _profile;
     if (current == null) return;
@@ -405,10 +635,7 @@ class AppState extends ChangeNotifier {
   Future<void> updateSettings(AppSettings settings) async {
     _settings = settings;
     if (!settings.sessionLockEnabled) _locked = false;
-    await _prefs.setString(
-      settingsStorageKey,
-      jsonEncode(settings.toJson()),
-    );
+    await _prefs.setString(settingsStorageKey, jsonEncode(settings.toJson()));
     notifyListeners();
   }
 
@@ -422,23 +649,14 @@ class AppState extends ChangeNotifier {
       pinHash: hashPin(pin, salt),
       pinSalt: salt,
     );
-    await _prefs.setString(
-      settingsStorageKey,
-      jsonEncode(_settings.toJson()),
-    );
+    await _prefs.setString(settingsStorageKey, jsonEncode(_settings.toJson()));
     notifyListeners();
   }
 
   Future<void> disableSessionLock() async {
-    _settings = _settings.copyWith(
-      sessionLockEnabled: false,
-      clearPin: true,
-    );
+    _settings = _settings.copyWith(sessionLockEnabled: false, clearPin: true);
     _locked = false;
-    await _prefs.setString(
-      settingsStorageKey,
-      jsonEncode(_settings.toJson()),
-    );
+    await _prefs.setString(settingsStorageKey, jsonEncode(_settings.toJson()));
     notifyListeners();
   }
 
@@ -515,9 +733,7 @@ class AppState extends ChangeNotifier {
   Future<void> saveMissionRecord(DayMissionRecord record) async {
     _missionRecords = {..._missionRecords, record.dayKey: record};
     await _persistMissionRecords();
-    await trackEvent('mission_${record.status.name}', {
-      'week': record.week,
-    });
+    await trackEvent('mission_${record.status.name}', {'week': record.week});
     notifyListeners();
   }
 
@@ -580,6 +796,7 @@ class AppState extends ChangeNotifier {
     await _prefs.remove(settingsStorageKey);
     await _prefs.remove(intakeDraftStorageKey);
     await _prefs.remove(eventsStorageKey);
+    await _prefs.remove(accountOwnerStorageKey);
     _profile = null;
     _intake = null;
     _checkIns = [];

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../models/consent_record.dart';
 import '../../state/app_scope.dart';
+import '../auth/auth_screen.dart';
 import '../care/therapist_join_screen.dart';
 import 'age_blocked_screen.dart';
 import 'age_gate_step.dart';
@@ -41,6 +42,14 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     );
   }
 
+  void _openClientAuth() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const AuthScreen(audience: AuthAudience.client),
+      ),
+    );
+  }
+
   Future<void> _finish() async {
     setState(() => _busy = true);
     try {
@@ -63,6 +72,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       0 => WelcomeStep(
         onStart: () => _goTo(1),
         onTherapist: _openTherapistJoin,
+        onClientSignIn: _openClientAuth,
       ),
       1 => PseudonymStep(
         initialValue: _pseudonym,
@@ -90,6 +100,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       _ => WelcomeStep(
         onStart: () => _goTo(1),
         onTherapist: _openTherapistJoin,
+        onClientSignIn: _openClientAuth,
       ),
     };
   }

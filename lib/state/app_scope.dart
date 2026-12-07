@@ -12,4 +12,10 @@ class AppScope extends InheritedNotifier<AppState> {
     assert(scope != null, 'AppScope was not found above this context.');
     return scope!.notifier!;
   }
+
+  /// For public pages that can also be rendered outside the app shell (for
+  /// example in a focused widget test or a standalone preview).
+  static AppState? maybeOf(BuildContext context) {
+    return context.dependOnInheritedWidgetOfExactType<AppScope>()?.notifier;
+  }
 }

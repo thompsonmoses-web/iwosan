@@ -16,10 +16,12 @@ class WelcomeStep extends StatelessWidget {
     super.key,
     required this.onStart,
     required this.onTherapist,
+    required this.onClientSignIn,
   });
 
   final VoidCallback onStart;
   final VoidCallback onTherapist;
+  final VoidCallback onClientSignIn;
 
   @override
   Widget build(BuildContext context) {
@@ -82,9 +84,9 @@ class WelcomeStep extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   'Self-guided tools for what you’re carrying, with a path '
-                  'toward verified therapist support when you need more. '
-                  'Therapist accounts and live sessions are not enabled in '
-                  'this review build.',
+                  'toward verified therapist support when you need more. The '
+                  'separate therapist account entry is built. Live sessions '
+                  'are not enabled in this review build.',
                   style: AppTheme.sans(13, height: 1.5, color: AppColors.body),
                 ),
               ],
@@ -100,7 +102,15 @@ class WelcomeStep extends StatelessWidget {
               const SectionLabel('For clients'),
               const SizedBox(height: 10),
               GradientButton(label: 'Get started', onPressed: onStart),
-              const SizedBox(height: 10),
+              const SizedBox(height: 4),
+              Center(
+                child: TextButton.icon(
+                  onPressed: onClientSignIn,
+                  icon: const Icon(Icons.login_rounded, size: 16),
+                  label: const Text('Client sign in'),
+                ),
+              ),
+              const SizedBox(height: 6),
               Center(
                 child: Container(
                   padding: const EdgeInsets.symmetric(
@@ -176,8 +186,9 @@ class WelcomeStep extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Preview the therapist space and pilot. Accounts and '
-                        'live sessions are not enabled yet.',
+                        'Preview the therapist space and pilot. The separate '
+                        'therapist sign-in is built; live sessions are not '
+                        'enabled.',
                         style: AppTheme.sans(
                           11.5,
                           color: AppColors.body,

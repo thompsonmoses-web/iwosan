@@ -18,6 +18,8 @@ import '../../widgets/quick_exit.dart';
 import '../../widgets/safety_note.dart';
 import '../../widgets/soft_card.dart';
 import '../../widgets/tag.dart';
+import '../auth/account_screen.dart';
+import '../auth/auth_screen.dart';
 import '../care/therapist_space_screen.dart';
 import '../crisis/crisis_screen.dart';
 import '../intake/wellness_map_screen.dart';
@@ -101,14 +103,22 @@ class YouScreen extends StatelessWidget {
   }
 
   Future<void> _deleteData(BuildContext context) async {
+    final state = AppScope.of(context);
+    final signedIn = state.isSignedIn;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete your local data?'),
-        content: const Text(
-          'This removes your pseudonym, consent records, local profile and '
-          'Wellness Map immediately. In the production build, server-side '
-          'deletion completes within 30 days with a confirmation.',
+        content: Text(
+          signedIn
+              ? 'This removes your local pseudonym, consent records, profile '
+                    'and Wellness Map immediately. It does not delete the '
+                    'account or its email. Account deletion is not enabled in '
+                    'this build.'
+              : 'This removes your pseudonym, consent records, local profile and '
+                    'Wellness Map immediately. In the production build, '
+                    'server-side deletion completes within 30 days with a '
+                    'confirmation.',
         ),
         actions: [
           TextButton(
@@ -224,11 +234,17 @@ class YouScreen extends StatelessWidget {
                           runSpacing: 4,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            const Tag(
-                              text: 'Anonymous',
+                            Tag(
+                              text: state.isTherapistApplicant
+                                  ? 'Therapist applicant'
+                                  : state.isSignedIn
+                                  ? 'Account'
+                                  : 'Anonymous',
                               color: AppColors.forest,
                               background: AppColors.sageSoft,
-                              icon: Icons.visibility_off_outlined,
+                              icon: state.isSignedIn
+                                  ? Icons.account_circle_outlined
+                                  : Icons.visibility_off_outlined,
                             ),
                             Text(
                               'Member since ${formatDate(profile.createdAt)}',
@@ -244,6 +260,72 @@ class YouScreen extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          FadeSlideIn(
+            delay: AppMotion.stagger(1),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SectionLabel('Account'),
+                const SizedBox(height: 10),
+                SoftCard(
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      _ActionRow(
+                        icon: state.isSignedIn
+                            ? Icons.account_circle_outlined
+                            : state.authAvailable
+                            ? Icons.login_rounded
+                            : Icons.lock_clock_rounded,
+                        title: state.isSignedIn
+                            ? (state.accountEmail ?? 'Signed in')
+                            : state.authAvailable
+                            ? 'Sign in or create a client account'
+                            : 'Account access is not configured',
+                        subtitle: state.isSignedIn
+                            ? 'A real account is linked on this device. '
+                                  'Wellness data stays local in this build.'
+                            : state.authAvailable
+                            ? 'Optional. Use the client entry, or the separate '
+                                  'therapist entry for verification.'
+                            : 'The account screens are built, but this review '
+                                  'build does not collect an email or password.',
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => state.isSignedIn
+                                  ? const AccountScreen()
+                                  : const AuthScreen(
+                                      audience: AuthAudience.client,
+                                    ),
+                            ),
+                          );
+                        },
+                      ),
+                      const Divider(height: 1, indent: 58),
+                      _ActionRow(
+                        icon: Icons.badge_outlined,
+                        title: 'Therapist access',
+                        subtitle:
+                            'Separate sign-in and verification. No client data '
+                            'or sessions are shown until approval.',
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const AuthScreen(
+                                audience: AuthAudience.therapist,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
           if (wellbeing != null) ...[

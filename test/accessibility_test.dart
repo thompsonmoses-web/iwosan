@@ -165,6 +165,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('account entry survives 200% text at 320px', (tester) async {
+    await pumpApp(
+      tester,
+      size: const Size(320, 740),
+      textScale: 2,
+      onboarded: false,
+    );
+
+    await tester.ensureVisible(find.text('Client sign in'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Client sign in'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Accounts are not\nconfigured yet.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('therapist space survives 200% text at 320px', (tester) async {
     await pumpApp(tester, size: const Size(320, 740), textScale: 2);
 

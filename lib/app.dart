@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'core/app_info.dart';
 import 'core/theme.dart';
+import 'screens/auth/therapist_status_screen.dart';
 import 'screens/onboarding/onboarding_flow.dart';
 import 'screens/security/app_lock_screen.dart';
 import 'screens/shell/app_shell.dart';
@@ -104,6 +105,11 @@ class _AppGate extends StatelessWidget {
       },
       child: locked
           ? const AppLockScreen(key: ValueKey('locked'))
+          : state.isSignedIn && state.isTherapistAccount
+          ? const TherapistStatusScreen(
+              key: ValueKey('therapist-status'),
+              showBack: false,
+            )
           : state.isOnboarded
           ? const AppShell(key: ValueKey('shell'))
           : const OnboardingFlow(key: ValueKey('onboarding')),

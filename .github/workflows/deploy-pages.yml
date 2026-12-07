@@ -32,9 +32,18 @@ jobs:
         run: flutter pub get
 
       - name: Build web
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          AUTH_ENABLED: ${{ vars.AUTH_ENABLED || 'false' }}
+          AUTH_REDIRECT_URL: ${{ vars.AUTH_REDIRECT_URL }}
         run: >
           flutter build web --release --pwa-strategy=none
           --base-href "/${{ github.event.repository.name }}/"
+          --dart-define=SUPABASE_URL="$SUPABASE_URL"
+          --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+          --dart-define=AUTH_ENABLED="$AUTH_ENABLED"
+          --dart-define=AUTH_REDIRECT_URL="$AUTH_REDIRECT_URL"
 
       - name: Configure Pages
         uses: actions/configure-pages@v5

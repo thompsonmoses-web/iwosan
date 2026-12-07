@@ -2,25 +2,29 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme.dart';
+import '../../state/app_scope.dart';
 import '../../widgets/brand.dart';
 import '../../widgets/page.dart';
 import '../../widgets/safety_note.dart';
 import '../../widgets/soft_card.dart';
 import '../../widgets/tag.dart';
 import '../../widgets/warm_background.dart';
+import '../auth/auth_screen.dart';
 import '../crisis/crisis_screen.dart';
 
 /// The public therapist entry page.
 ///
-/// The page can be opened without creating an individual profile. Applications
-/// are only live when a destination is supplied at build time:
+/// The page can be opened without creating an individual profile. An
+/// application is possible only when either the gated account backend is
+/// configured and enabled, or an external destination is supplied at build
+/// time:
 ///
 /// `--dart-define=THERAPIST_APPLICATION_URL=https://...`
 /// or
 /// `--dart-define=THERAPIST_APPLICATION_EMAIL=therapists@example.com`
 ///
-/// Without a destination the button stays disabled. The app never pretends an
-/// application was received.
+/// Without an account backend or destination the button stays disabled. The app
+/// never pretends an application was received.
 const _applicationUrl = String.fromEnvironment('THERAPIST_APPLICATION_URL');
 const _applicationEmail = String.fromEnvironment('THERAPIST_APPLICATION_EMAIL');
 
@@ -96,11 +100,20 @@ class TherapistJoinScreen extends StatelessWidget {
         .push(MaterialPageRoute<void>(builder: (_) => const CrisisScreen()));
   }
 
+  void _openTherapistAuth(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const AuthScreen(audience: AuthAudience.therapist),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final narrow = MediaQuery.sizeOf(context).width < 420;
     final largeText = MediaQuery.textScalerOf(context).scale(1) >= 1.5;
     final hasRoute = _applicationUri() != null;
+    final authAvailable = AppScope.maybeOf(context)?.authAvailable ?? false;
 
     return Scaffold(
       backgroundColor: AppColors.cream,
@@ -213,6 +226,50 @@ class TherapistJoinScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 24),
                 SoftCard(
+                  color: AppColors.cream.withValues(alpha: 0.92),
+                  borderColor: AppColors.line,
+                  padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Already have a therapist account?',
+                        style: AppTheme.sans(
+                          13.5,
+                          weight: FontWeight.w700,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Sign in to check your application status. This is a '
+                        'separate entry from client sign-in. No client list or '
+                        'sessions are shown until verification and live-care '
+                        'sign-off.',
+                        style: AppTheme.sans(
+                          12,
+                          color: AppColors.body,
+                          height: 1.5,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: () => _openTherapistAuth(context),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 48),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                          ),
+                          icon: const Icon(Icons.login_rounded, size: 17),
+                          label: const Text('Therapist sign in'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+                SoftCard(
                   color: AppColors.sageSoft,
                   borderColor: AppColors.sageLight,
                   padding: const EdgeInsets.fromLTRB(16, 15, 16, 14),
@@ -304,7 +361,9 @@ class TherapistJoinScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        hasRoute
+                        authAvailable
+                            ? 'Apply through a therapist account'
+                            : hasRoute
                             ? 'Start your application'
                             : 'Applications are not open yet',
                         style: AppTheme.sans(
@@ -315,7 +374,12 @@ class TherapistJoinScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        hasRoute
+                        authAvailable
+                            ? 'Create or sign in to a therapist account, then '
+                                  'submit the first application details. No '
+                                  'documents are requested here, and no client '
+                                  'list or sessions are created.'
+                            : hasRoute
                             ? 'The first step is a short enquiry. Identity and '
                                   'licence documents are requested only through '
                                   'the verified route, not ordinary email.'
@@ -330,7 +394,9 @@ class TherapistJoinScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                       FilledButton.icon(
-                        onPressed: hasRoute
+                        onPressed: authAvailable
+                            ? () => _openTherapistAuth(context)
+                            : hasRoute
                             ? () => _openApplication(context)
                             : null,
                         style: FilledButton.styleFrom(
@@ -339,13 +405,17 @@ class TherapistJoinScreen extends StatelessWidget {
                           textStyle: AppTheme.sans(12, weight: FontWeight.w700),
                         ),
                         icon: Icon(
-                          hasRoute
+                          authAvailable
+                              ? Icons.assignment_outlined
+                              : hasRoute
                               ? Icons.open_in_new_rounded
                               : Icons.lock_clock_rounded,
                           size: 17,
                         ),
                         label: Text(
-                          hasRoute
+                          authAvailable
+                              ? 'Start therapist application'
+                              : hasRoute
                               ? 'Start application'
                               : 'Applications not open yet',
                         ),
@@ -379,10 +449,10 @@ class TherapistJoinScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  'The therapist space and video sessions are not live yet. '
-                  'The public entry is real; the clinical service opens after '
-                  'a named clinical partner and a verified care route are in '
-                  'place.',
+                  'The therapist space and video sessions are not live. This '
+                  'page is information and an application entry; the clinical '
+                  'service opens only after a named clinical partner and a '
+                  'verified care route are in place.',
                   style: AppTheme.sans(
                     10.5,
                     color: AppColors.muted,
