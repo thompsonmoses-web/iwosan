@@ -113,12 +113,14 @@ Implemented:
   therapist-guidance scope are in [`HUMAN_CARE_SPEC.md`](HUMAN_CARE_SPEC.md);
   video gates are in [`VIDEO_THERAPY_SPEC.md`](VIDEO_THERAPY_SPEC.md).
 - A gated real-account foundation: separate client and therapist email/password
-  entry, a server-side therapist application and status screen, and a
-  client/therapist root gate. It is built but **not enabled** in the public
-  build. There is no fake therapist account, client list, availability or live
-  session. The Supabase schema, RLS policies and activation checklist are in
-  [`supabase/README.md`](supabase/README.md); live activation still requires the
-  signed backend, identity, encryption and retention decisions (D-02, D-03,
+  entry, a server-side therapist application and status screen, a
+  client/therapist root gate, a generic reset-email request and a signed-in
+  password-change screen. It is built but **not enabled** in the public build.
+  There is no fake therapist account, client list, availability or live session.
+  Reset email delivery and the recovery redirect have not been verified against
+  a live project. The Supabase schema, RLS policies and activation checklist are
+  in [`supabase/README.md`](supabase/README.md); live activation still requires
+  the signed backend, identity, encryption and retention decisions (D-02, D-03,
   D-04 and D-10), a DPIA, independent RLS evidence, deletion controls and backend
   credentials. The video/clinical service has separate gates (D-19–D-23). The
   app binds the first client account to the existing local space to avoid
@@ -226,14 +228,15 @@ flutter analyze
 flutter test
 ```
 
-The suite contains 76 tests covering onboarding, consent, local restoration,
+The suite contains 82 tests covering onboarding, consent, local restoration,
 the full intake, intake draft save/resume, draft-aware Path, post-map track
 choice, risk-band logic, immediate crisis routing, daily check-in and practice
 persistence, the check-in-to-next-practice handoff, weekly review and progression
 rules, companion boundaries and risk pause, starting a practice from Home, Path
 and the companion, the gated Care options surface, the public therapist entry
 and configured application route, separate client/therapist account entry,
-therapist application form/status routing, local account/draft binding, journal
+therapist application form/status routing, password reset/change, local
+account/draft binding, journal
 create/edit/delete and export/reset, PIN setup and full-app lock, emergency
 contact on crisis, reminder gating, quick-exit destination, the wellbeing score,
 and 320px layouts for the main daily-loop, journal, companion and

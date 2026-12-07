@@ -483,6 +483,19 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> requestPasswordReset(String email) async {
+    await _auth.requestPasswordReset(email: email);
+  }
+
+  Future<void> updatePassword(String newPassword) async {
+    if (!isSignedIn) {
+      throw const AuthServiceException(
+        'Sign in again before changing the password.',
+      );
+    }
+    await _auth.updatePassword(newPassword: newPassword);
+  }
+
   Future<TherapistApplication?> refreshTherapistApplication() async {
     if (!isSignedIn) {
       throw const AuthServiceException(

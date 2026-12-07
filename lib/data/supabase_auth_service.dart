@@ -131,6 +131,45 @@ class SupabaseAuthService implements AuthService {
   }
 
   @override
+  Future<void> requestPasswordReset({required String email}) async {
+    final client = await _client();
+    final redirect = SupabaseConfig.authRedirectUrl.trim();
+    try {
+      await client.auth.resetPasswordForEmail(
+        email.trim(),
+        redirectTo: redirect.isEmpty ? null : redirect,
+      );
+    } on AuthException catch (error) {
+      throw AuthServiceException(_friendlyAuthMessage(error));
+    } catch (_) {
+      throw const AuthServiceException(
+        'Could not send the reset email. Check the connection and try again.',
+      );
+    }
+  }
+
+  @override
+  Future<void> updatePassword({required String newPassword}) async {
+    final client = await _client();
+    final user = client.auth.currentUser;
+    if (user == null || user.isAnonymous) {
+      throw const AuthServiceException(
+        'Sign in again before changing the password.',
+      );
+    }
+
+    try {
+      await client.auth.updateUser(UserAttributes(password: newPassword));
+    } on AuthException catch (error) {
+      throw AuthServiceException(_friendlyAuthMessage(error));
+    } catch (_) {
+      throw const AuthServiceException(
+        'Could not update the password. Check the connection and try again.',
+      );
+    }
+  }
+
+  @override
   Future<TherapistApplication?> fetchTherapistApplication() async {
     final client = await _client();
     final user = client.auth.currentUser;
@@ -224,6 +263,15 @@ class SupabaseAuthService implements AuthService {
     if (message.contains('password should be') ||
         message.contains('weak password')) {
       return 'Use a password of at least 8 characters.';
+    }
+    if (message.contains('different from the old password') ||
+        message.contains('same password')) {
+      return 'Choose a password that is different from the current one.';
+    }
+    if (message.contains('jwt expired') ||
+        message.contains('session') ||
+        message.contains('not authenticated')) {
+      return 'Your session has expired. Sign in again.';
     }
     if (message.contains('rate limit') ||
         message.contains('too many requests')) {

@@ -12,6 +12,7 @@ import '../../widgets/soft_card.dart';
 import '../../widgets/tag.dart';
 import 'auth_chrome.dart';
 import 'auth_screen.dart';
+import 'change_password_screen.dart';
 import 'therapist_application_screen.dart';
 
 /// The only therapist surface that real accounts can reach.
@@ -105,6 +106,12 @@ class _TherapistStatusScreenState extends State<TherapistStatusScreen> {
     );
   }
 
+  void _openChangePassword() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const ChangePasswordScreen()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
@@ -117,12 +124,17 @@ class _TherapistStatusScreenState extends State<TherapistStatusScreen> {
           : !state.isSignedIn
           ? _SignedOut(onSignIn: _openSignIn)
           : application == null
-          ? _NoApplication(onStart: _openApplication, onSignOut: _signOut)
+          ? _NoApplication(
+              onStart: _openApplication,
+              onChangePassword: _openChangePassword,
+              onSignOut: _signOut,
+            )
           : _StatusContent(
               application: application,
               email: state.accountEmail,
               busy: _busy,
               onRefresh: _refresh,
+              onChangePassword: _openChangePassword,
               onSignOut: _signOut,
             ),
     );
@@ -135,6 +147,7 @@ class _StatusContent extends StatelessWidget {
     required this.email,
     required this.busy,
     required this.onRefresh,
+    required this.onChangePassword,
     required this.onSignOut,
   });
 
@@ -142,6 +155,7 @@ class _StatusContent extends StatelessWidget {
   final String? email;
   final bool busy;
   final VoidCallback onRefresh;
+  final VoidCallback onChangePassword;
   final VoidCallback onSignOut;
 
   @override
@@ -287,6 +301,15 @@ class _StatusContent extends StatelessWidget {
                   : const Icon(Icons.refresh_rounded, size: 17),
               label: Text(busy ? 'Refreshing' : 'Refresh status'),
             ),
+            OutlinedButton.icon(
+              onPressed: busy ? null : onChangePassword,
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 46),
+                padding: const EdgeInsets.symmetric(horizontal: 15),
+              ),
+              icon: const Icon(Icons.lock_reset_rounded, size: 17),
+              label: const Text('Change password'),
+            ),
             TextButton.icon(
               onPressed: busy ? null : onSignOut,
               style: TextButton.styleFrom(
@@ -304,9 +327,14 @@ class _StatusContent extends StatelessWidget {
 }
 
 class _NoApplication extends StatelessWidget {
-  const _NoApplication({required this.onStart, required this.onSignOut});
+  const _NoApplication({
+    required this.onStart,
+    required this.onChangePassword,
+    required this.onSignOut,
+  });
 
   final VoidCallback onStart;
+  final VoidCallback onChangePassword;
   final VoidCallback onSignOut;
 
   @override
@@ -333,7 +361,18 @@ class _NoApplication extends StatelessWidget {
           icon: Icons.assignment_outlined,
         ),
         const SizedBox(height: 8),
-        TextButton(onPressed: onSignOut, child: const Text('Sign out')),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            TextButton.icon(
+              onPressed: onChangePassword,
+              icon: const Icon(Icons.lock_reset_rounded, size: 17),
+              label: const Text('Change password'),
+            ),
+            TextButton(onPressed: onSignOut, child: const Text('Sign out')),
+          ],
+        ),
       ],
     );
   }

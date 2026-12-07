@@ -11,6 +11,7 @@ import '../../widgets/soft_card.dart';
 import '../../widgets/tag.dart';
 import 'auth_chrome.dart';
 import 'auth_screen.dart';
+import 'change_password_screen.dart';
 import 'therapist_status_screen.dart';
 
 /// A small account summary for a signed-in client.
@@ -26,6 +27,12 @@ class AccountScreen extends StatefulWidget {
 
 class _AccountScreenState extends State<AccountScreen> {
   bool _busy = false;
+
+  void _openChangePassword() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const ChangePasswordScreen()),
+    );
+  }
 
   Future<void> _signOut() async {
     final confirmed = await showDialog<bool>(
@@ -161,6 +168,19 @@ class _AccountScreenState extends State<AccountScreen> {
             icon: Icons.fact_check_outlined,
           ),
         ],
+        const SizedBox(height: 16),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: _busy ? null : _openChangePassword,
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 46),
+              padding: const EdgeInsets.symmetric(horizontal: 15),
+            ),
+            icon: const Icon(Icons.lock_reset_rounded, size: 17),
+            label: const Text('Change password'),
+          ),
+        ),
         const SizedBox(height: 18),
         const SafetyNote(
           text:

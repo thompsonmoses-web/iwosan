@@ -20,6 +20,13 @@ abstract class AuthService {
 
   Future<void> signOut();
 
+  /// Sends a reset link if the address belongs to an account. The caller must
+  /// show the same response whether or not an account exists.
+  Future<void> requestPasswordReset({required String email});
+
+  /// Changes the password for the currently signed-in account.
+  Future<void> updatePassword({required String newPassword});
+
   Future<TherapistApplication?> fetchTherapistApplication();
 
   Future<TherapistApplication> submitTherapistApplication(

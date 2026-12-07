@@ -9,6 +9,7 @@ import '../../widgets/soft_card.dart';
 import '../../widgets/tag.dart';
 import '../../state/app_scope.dart';
 import 'auth_chrome.dart';
+import 'password_reset_screen.dart';
 import 'therapist_application_screen.dart';
 import 'therapist_status_screen.dart';
 
@@ -167,6 +168,12 @@ class _AuthScreenState extends State<AuthScreen> {
       _info = null;
       _confirmController.clear();
     });
+  }
+
+  void _openPasswordReset() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const PasswordResetScreen()),
+    );
   }
 
   @override
@@ -381,6 +388,15 @@ class _AuthScreenState extends State<AuthScreen> {
                       ? Icons.person_add_alt_1_rounded
                       : Icons.login_rounded,
                 ),
+                if (!_create) ...[
+                  const SizedBox(height: 2),
+                  Center(
+                    child: TextButton(
+                      onPressed: _busy ? null : _openPasswordReset,
+                      child: const Text('Forgot password?'),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 Center(
                   child: TextButton(

@@ -10,6 +10,8 @@ import 'package:iwosan/models/account.dart';
 import 'package:iwosan/models/consent_record.dart';
 import 'package:iwosan/models/user_profile.dart';
 import 'package:iwosan/screens/auth/auth_screen.dart';
+import 'package:iwosan/screens/auth/change_password_screen.dart';
+import 'package:iwosan/screens/auth/password_reset_screen.dart';
 import 'package:iwosan/screens/auth/therapist_application_screen.dart';
 import 'package:iwosan/state/app_scope.dart';
 import 'package:iwosan/state/app_state.dart';
@@ -153,6 +155,143 @@ void main() {
     expect(fake.signOutCalls, 1);
   });
 
+  test(
+    'password reset and password change stay behind the auth service',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final fake = _FakeAuth(
+        identity: const AuthIdentity(
+          id: 'client-1',
+          email: 'client@example.com',
+        ),
+      );
+      final state = await AppState.load(authService: fake);
+
+      await state.requestPasswordReset('client@example.com');
+      expect(fake.resetCalls, 1);
+      expect(fake.lastResetEmail, 'client@example.com');
+
+      await state.updatePassword('a different password');
+      expect(fake.passwordCalls, 1);
+      expect(fake.lastPassword, 'a different password');
+    },
+  );
+
+  test('password change is refused before sign-in', () async {
+    SharedPreferences.setMockInitialValues({});
+    final fake = _FakeAuth();
+    final state = await AppState.load(authService: fake);
+
+    await expectLater(
+      state.updatePassword('a different password'),
+      throwsA(isA<AuthServiceException>()),
+    );
+    expect(fake.passwordCalls, 0);
+  });
+
+  testWidgets('password reset requests one generic email', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final fake = _FakeAuth();
+    final state = await AppState.load(authService: fake);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppScope(state: state, child: const PasswordResetScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField), 'client@example.com');
+    await tester.ensureVisible(find.text('Send reset link'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Send reset link'));
+    await tester.pumpAndSettle();
+
+    expect(fake.resetCalls, 1);
+    expect(find.text('Check your\nemail.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('signed-in password change updates only the account', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final fake = _FakeAuth(
+      identity: const AuthIdentity(id: 'client-1', email: 'client@example.com'),
+    );
+    final state = await AppState.load(authService: fake);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppScope(state: state, child: const ChangePasswordScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'a different password');
+    await tester.enterText(fields.at(1), 'a different password');
+    await tester.ensureVisible(find.text('Update password'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Update password'));
+    await tester.pumpAndSettle();
+
+    expect(fake.passwordCalls, 1);
+    expect(find.text('Password\nupdated.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('password reset survives 200% text at 320px', (tester) async {
+    tester.view.physicalSize = const Size(320, 740);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    SharedPreferences.setMockInitialValues({});
+    final state = await AppState.load(authService: _FakeAuth());
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppScope(state: state, child: const PasswordResetScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Send reset link'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('password change survives 200% text at 320px', (tester) async {
+    tester.view.physicalSize = const Size(320, 740);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    SharedPreferences.setMockInitialValues({});
+    final state = await AppState.load(
+      authService: _FakeAuth(
+        identity: const AuthIdentity(
+          id: 'client-1',
+          email: 'client@example.com',
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppScope(state: state, child: const ChangePasswordScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Update password'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('client account form survives 200% text at 320px', (
     tester,
   ) async {
@@ -176,6 +315,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Your care space,\nheld privately.'), findsOneWidget);
+    await tester.ensureVisible(find.text('Forgot password?'));
+    expect(find.text('Forgot password?'), findsOneWidget);
     await tester.ensureVisible(find.text('Email'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
@@ -276,6 +417,10 @@ class _FakeAuth implements AuthService {
   TherapistApplication? application;
   Map<String, dynamic>? lastMetadata;
   int signOutCalls = 0;
+  int resetCalls = 0;
+  int passwordCalls = 0;
+  String? lastResetEmail;
+  String? lastPassword;
 
   @override
   bool get isAvailable => true;
@@ -311,6 +456,23 @@ class _FakeAuth implements AuthService {
   Future<void> signOut() async {
     signOutCalls++;
     identity = null;
+  }
+
+  @override
+  Future<void> requestPasswordReset({required String email}) async {
+    resetCalls++;
+    lastResetEmail = email;
+  }
+
+  @override
+  Future<void> updatePassword({required String newPassword}) async {
+    if (identity == null) {
+      throw const AuthServiceException(
+        'Sign in again before changing the password.',
+      );
+    }
+    passwordCalls++;
+    lastPassword = newPassword;
   }
 
   @override

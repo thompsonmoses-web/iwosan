@@ -42,7 +42,8 @@ Never add the `service_role` key to GitHub Actions or the Flutter build.
 The account build also reads the repository variable `AUTH_ENABLED`. Leave it
 unset or `false` for the public review build. Set it to `true` only after the
 gates in [`supabase/README.md`](supabase/README.md) are satisfied. The optional
-`AUTH_REDIRECT_URL` variable controls the email-confirmation redirect.
+`AUTH_REDIRECT_URL` variable controls the email-confirmation and password-reset
+redirect.
 
 Run the workflow manually (Actions → Deploy to Cloudflare Pages → Run workflow)
 or push to `main`. The first run creates the `iwosan` Pages project if it does
@@ -145,12 +146,18 @@ Required repository variables for an approved build:
 | `SUPABASE_URL` | `https://<project-ref>.supabase.co` |
 | `SUPABASE_ANON_KEY` | The project’s anon/publishable key |
 | `AUTH_ENABLED` | `true` only after approval; otherwise `false` or unset |
-| `AUTH_REDIRECT_URL` | Optional email-confirmation redirect |
+| `AUTH_REDIRECT_URL` | Optional email-confirmation/password-reset redirect |
 
 Apply
 [`supabase/migrations/202612070001_accounts_and_therapist_applications.sql`](supabase/migrations/202612070001_accounts_and_therapist_applications.sql)
-and enable Email auth with confirmation. The client only uses the project URL and
-anon key. Row-level security scopes roles and applications to `auth.uid()`.
+and enable Email auth with confirmation. Add the deployed web origin to the
+redirect allow-list. The client only uses the project URL and anon key.
+Row-level security scopes roles and applications to `auth.uid()`.
+
+Before enabling accounts, test the reset email and recovery redirect with a
+disposable account. Confirm that the reset request is generic, the link signs in,
+and the signed-in Change password screen works. Reset delivery is not verified by
+the local test suite.
 
 Anonymous sign-ins are only needed for the unused optional cloud-sync scaffold;
 real accounts do not create anonymous users. Do not enable anonymous auth just

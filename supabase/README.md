@@ -27,9 +27,11 @@ password. Do not set the auth variables just to make the buttons look live.
 - A trigger that creates the default `client` role for new auth users.
 
 It does **not** create client lists, matching, availability, bookings, messages,
-live sessions, payments or client wellness data. It also does not include
-password reset, email change, account deletion or MFA; those are required before
-an account launch, not implied by this migration.
+live sessions, payments or client wellness data. The client has a generic reset
+email request and a signed-in password-change screen, but email delivery,
+recovery redirects and the full reset journey must be verified against a live
+project. Email change, account deletion and MFA are not included; they are
+required before an account launch, not implied by this migration.
 
 ## Setup order
 
@@ -41,14 +43,18 @@ an account launch, not implied by this migration.
    `migrations/202612070001_accounts_and_therapist_applications.sql` with the
    Supabase CLI or SQL editor.
 4. Set the project Site URL and redirect allow-list to the deployed web origin,
-   for example `https://<owner>.github.io/iwosan/`.
+   for example `https://<owner>.github.io/iwosan/`. Add the same URL as an
+   allowed redirect for email confirmation and password recovery.
 5. In the GitHub repository, add repository **variables** (not committed):
    - `SUPABASE_URL` — project URL.
    - `SUPABASE_ANON_KEY` — public anon/publishable key.
    - `AUTH_ENABLED` — `true` only after the owner gates and backend review.
-   - `AUTH_REDIRECT_URL` — optional email-confirmation redirect URL.
+   - `AUTH_REDIRECT_URL` — optional email confirmation/password-reset redirect.
 6. Rebuild and verify the configuration banner is no longer showing
    “not configured”.
+7. Send a test reset email and complete the recovery redirect on a disposable
+   account. Confirm the link signs in, the signed-in password change works, and
+   no account is exposed by the generic request response.
 
 Never use or expose the `service_role` key in Flutter, GitHub Pages, logs or
 screenshots. The anon key is public by design; RLS is the access boundary.
