@@ -225,10 +225,12 @@ app is a private review surface, not a clinical service.
 ## Verify it
 
 ```powershell
-dart format lib test
 flutter analyze
 flutter test
 ```
+
+The `Analyze and test` workflow runs the same analyzer and test suite on pushes
+to `main` and pull requests; deployment does not depend on it yet.
 
 The suite contains 84 tests covering onboarding, consent, local restoration,
 the full intake, intake draft save/resume, draft-aware Path, post-map track
