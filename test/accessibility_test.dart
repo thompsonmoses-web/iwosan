@@ -13,6 +13,7 @@ import 'package:iwosan/models/journal_entry.dart';
 import 'package:iwosan/models/user_profile.dart';
 import 'package:iwosan/screens/daily/check_in_screen.dart';
 import 'package:iwosan/screens/intake/post_intake_video_screen.dart';
+import 'package:iwosan/screens/onboarding/welcome_step.dart';
 import 'package:iwosan/state/app_state.dart';
 import 'package:iwosan/widgets/warm_background.dart';
 
@@ -413,4 +414,31 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('welcome dawn portal is still with reduced motion', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    SharedPreferences.setMockInitialValues({});
+    final state = await AppState.load();
+    await tester.pumpWidget(IwosanApp(state: state));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('welcome-dawn-portal')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(WelcomeBackdrop),
+        matching: find.byType(TweenAnimationBuilder<double>),
+      ),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -4,11 +4,13 @@ import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
 
-/// Soft, organic background used across onboarding and the app shell.
+/// The shared dawn wash used across onboarding, auth and the app shell.
 ///
-/// The botanical layer is drawn locally with [CustomPaint], so it adds no
-/// image assets or network requests. The motion in this widget is limited to
-/// the existing finite glow cross-fades; nothing loops in the background.
+/// Adapted from the MotionSite "Mindful Companion" reference: a lavender sky,
+/// a low sun, and soft cloud bands. Everything is painted locally with
+/// [CustomPaint], so the new visual direction adds no image assets, network
+/// requests or runtime dependencies. The layer is still, which keeps reduced
+/// motion safe and avoids another ambient loop.
 class WarmBackground extends StatelessWidget {
   const WarmBackground({
     super.key,
@@ -42,30 +44,30 @@ class WarmBackground extends StatelessWidget {
           Positioned(
             top: -180,
             right: -140,
-            child: _Glow(color: topColor, size: 460, opacity: 0.10),
+            child: _Glow(color: topColor, size: 460, opacity: 0.13),
           ),
           Positioned(
             bottom: -220,
             left: -180,
-            child: _Glow(color: bottomColor, size: 460, opacity: 0.08),
+            child: _Glow(color: bottomColor, size: 460, opacity: 0.10),
           ),
         ],
         if (showBotanical)
-          Positioned.fill(child: BotanicalVines(showGrain: showGrain)),
+          Positioned.fill(child: DawnVeil(showGrain: showGrain)),
         child,
       ],
     );
   }
 }
 
-/// The quiet frond layer on its own, so screens can place it over a full-bleed
-/// image without bringing the opaque screen gradient with it.
+/// The quiet cloud and star layer on its own, so screens can place it over a
+/// full-bleed image without bringing the opaque screen gradient with it.
 ///
-/// [strength] is a multiplier for the existing low-opacity strokes. The welcome
-/// screen uses a little more so the vines read against the seedling artwork;
-/// the rest of the app keeps the default subtlety.
-class BotanicalVines extends StatelessWidget {
-  const BotanicalVines({super.key, this.showGrain = true, this.strength = 1.0});
+/// [strength] is a multiplier for the existing low-opacity washes. The welcome
+/// screen uses a little more so the dawn reads against the arch artwork; the
+/// rest of the app keeps the default subtlety.
+class DawnVeil extends StatelessWidget {
+  const DawnVeil({super.key, this.showGrain = true, this.strength = 1.0});
 
   final bool showGrain;
   final double strength;
@@ -75,10 +77,7 @@ class BotanicalVines extends StatelessWidget {
     return IgnorePointer(
       child: RepaintBoundary(
         child: CustomPaint(
-          painter: _BotanicalBackdropPainter(
-            showGrain: showGrain,
-            strength: strength,
-          ),
+          painter: _DawnVeilPainter(showGrain: showGrain, strength: strength),
         ),
       ),
     );
@@ -114,174 +113,198 @@ class _Glow extends StatelessWidget {
   }
 }
 
-/// A pair of quiet fronds entering from opposite corners, plus a barely-there
-/// paper grain. It is static, cheap to paint and safe for reduced motion.
-class _BotanicalBackdropPainter extends CustomPainter {
-  const _BotanicalBackdropPainter({
-    required this.showGrain,
-    required this.strength,
-  });
+/// A soft, static dawn bank: a few overlapping radial ovals in lavender,
+/// peach and white. The low alphas keep copy legible on every screen.
+class _DawnVeilPainter extends CustomPainter {
+  const _DawnVeilPainter({required this.showGrain, required this.strength});
 
   final bool showGrain;
   final double strength;
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (size.width < 240 || size.height < 240) return;
+    if (size.width < 140 || size.height < 140) return;
 
-    final scale = strength.clamp(0.0, 4.0);
-    final stem = Paint()
-      ..color = AppColors.forest.withValues(alpha: 0.055 * scale)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = math.max(1.0, size.width * 0.0011)
-      ..strokeCap = StrokeCap.round;
-    final vein = Paint()
-      ..color = AppColors.forest.withValues(alpha: 0.028 * scale)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = math.max(0.7, size.width * 0.0007)
-      ..strokeCap = StrokeCap.round;
-    final sageFill = Paint()
-      ..color = AppColors.sage.withValues(alpha: 0.055 * scale);
-    final clayFill = Paint()
-      ..color = AppColors.clay.withValues(alpha: 0.040 * scale);
+    final scale = strength.clamp(0.0, 3.0);
+    final shortest = size.shortestSide;
 
-    final leafLength = math.min(size.width, size.height) * 0.042;
-
-    _branch(
-      canvas,
-      size,
-      start: Offset(size.width * 1.03, -size.height * 0.04),
-      control1: Offset(size.width * 0.84, size.height * 0.00),
-      control2: Offset(size.width * 0.80, size.height * 0.11),
-      end: Offset(size.width * 0.62, size.height * 0.29),
-      leaves: 7,
-      leafLength: leafLength,
-      fill: sageFill,
-      vein: vein,
-      line: stem,
-    );
-    _branch(
-      canvas,
-      size,
-      start: Offset(-size.width * 0.03, size.height * 1.04),
-      control1: Offset(size.width * 0.15, size.height * 0.90),
-      control2: Offset(size.width * 0.16, size.height * 0.70),
-      end: Offset(size.width * 0.27, size.height * 0.52),
-      leaves: 6,
-      leafLength: leafLength * 0.88,
-      fill: clayFill,
-      vein: vein,
-      line: stem,
-      flip: true,
-    );
-    _branch(
-      canvas,
-      size,
-      start: Offset(size.width * 0.96, size.height * 0.72),
-      control1: Offset(size.width * 0.86, size.height * 0.80),
-      control2: Offset(size.width * 0.84, size.height * 0.90),
-      end: Offset(size.width * 0.76, size.height * 0.98),
-      leaves: 3,
-      leafLength: leafLength * 0.72,
-      fill: sageFill,
-      vein: vein,
-      line: stem,
-    );
-
-    if (showGrain) _grain(canvas, size);
+    _horizon(canvas, size, scale);
+    _sun(canvas, size, scale);
+    _clouds(canvas, size, scale, shortest);
+    _stars(canvas, size, scale);
+    if (showGrain) _grain(canvas, size, scale);
   }
 
-  void _branch(
-    Canvas canvas,
-    Size size, {
-    required Offset start,
-    required Offset control1,
-    required Offset control2,
-    required Offset end,
-    required int leaves,
-    required double leafLength,
-    required Paint fill,
-    required Paint vein,
-    required Paint line,
-    bool flip = false,
-  }) {
-    final stem = Path()
-      ..moveTo(start.dx, start.dy)
-      ..cubicTo(
-        control1.dx,
-        control1.dy,
-        control2.dx,
-        control2.dy,
-        end.dx,
-        end.dy,
-      );
-    canvas.drawPath(stem, line);
+  void _horizon(Canvas canvas, Size size, double scale) {
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            AppColors.glowSage.withValues(alpha: 0.02 * scale),
+            AppColors.glowSage.withValues(alpha: 0),
+            AppColors.glowClay.withValues(alpha: 0.06 * scale),
+          ],
+          stops: const [0, 0.58, 1],
+        ).createShader(rect),
+    );
+  }
 
-    for (var index = 1; index <= leaves; index++) {
-      final t = 0.10 + 0.80 * (index / (leaves + 1));
-      final point = _cubic(start, control1, control2, end, t);
-      final ahead = _cubic(start, control1, control2, end, t + 0.012);
-      final tangent = ahead - point;
-      final baseAngle = math.atan2(tangent.dy, tangent.dx);
-      final side = (index.isEven ? 1 : -1) * (flip ? -1 : 1);
-      _leaf(
-        canvas,
-        point,
-        leafLength * (0.76 + 0.24 * math.sin(index * 1.4)),
-        baseAngle + side * math.pi * 0.54,
-        fill,
-        vein,
+  void _sun(Canvas canvas, Size size, double scale) {
+    final center = Offset(size.width * 0.78, size.height * 0.12);
+    final radius = size.shortestSide * 0.44;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            AppColors.glowGold.withValues(alpha: 0.15 * scale),
+            AppColors.glowGold.withValues(alpha: 0.05 * scale),
+            AppColors.glowGold.withValues(alpha: 0),
+          ],
+          stops: const [0, 0.36, 1],
+        ).createShader(rect),
+    );
+  }
+
+  void _clouds(Canvas canvas, Size size, double scale, double shortest) {
+    // A high bank on the right and a lower bank on the left frame the page
+    // without forming a recognisable illustration behind dense content.
+    _bank(
+      canvas,
+      center: Offset(size.width * 0.90, size.height * 0.20),
+      width: shortest * 0.92,
+      height: shortest * 0.40,
+      color: AppColors.glowSage,
+      alpha: 0.075 * scale,
+      blobs: const [
+        (dx: -0.22, dy: 0.06, w: 0.54, h: 0.54),
+        (dx: 0.10, dy: -0.03, w: 0.58, h: 0.64),
+        (dx: 0.34, dy: 0.09, w: 0.46, h: 0.48),
+        (dx: 0.02, dy: 0.16, w: 0.62, h: 0.38),
+      ],
+    );
+    _bank(
+      canvas,
+      center: Offset(size.width * 0.08, size.height * 0.84),
+      width: shortest * 0.84,
+      height: shortest * 0.38,
+      color: AppColors.glowClay,
+      alpha: 0.08 * scale,
+      blobs: const [
+        (dx: -0.10, dy: 0.02, w: 0.56, h: 0.50),
+        (dx: 0.20, dy: -0.05, w: 0.54, h: 0.58),
+        (dx: 0.42, dy: 0.08, w: 0.42, h: 0.44),
+        (dx: 0.06, dy: 0.17, w: 0.56, h: 0.34),
+      ],
+    );
+    _bank(
+      canvas,
+      center: Offset(size.width * 0.48, size.height * 0.58),
+      width: shortest * 0.70,
+      height: shortest * 0.24,
+      color: AppColors.paper,
+      alpha: 0.09 * scale,
+      blobs: const [
+        (dx: -0.14, dy: 0.02, w: 0.52, h: 0.40),
+        (dx: 0.14, dy: -0.02, w: 0.48, h: 0.44),
+        (dx: 0.30, dy: 0.08, w: 0.34, h: 0.28),
+      ],
+    );
+  }
+
+  void _bank(
+    Canvas canvas, {
+    required Offset center,
+    required double width,
+    required double height,
+    required Color color,
+    required double alpha,
+    required List<({double dx, double dy, double w, double h})> blobs,
+  }) {
+    for (final blob in blobs) {
+      final rect = Rect.fromCenter(
+        center: Offset(
+          center.dx + width * blob.dx,
+          center.dy + height * blob.dy,
+        ),
+        width: width * blob.w,
+        height: height * blob.h,
+      );
+      canvas.drawOval(
+        rect,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              color.withValues(alpha: alpha),
+              color.withValues(alpha: alpha * 0.48),
+              color.withValues(alpha: 0),
+            ],
+            stops: const [0, 0.46, 1],
+          ).createShader(rect),
       );
     }
   }
 
-  void _leaf(
-    Canvas canvas,
-    Offset point,
-    double length,
-    double angle,
-    Paint fill,
-    Paint vein,
-  ) {
-    canvas.save();
-    canvas.translate(point.dx, point.dy);
-    canvas.rotate(angle);
-    final rect = Rect.fromCenter(
-      center: Offset(length * 0.48, 0),
-      width: length * 0.96,
-      height: length * 0.34,
-    );
-    canvas.drawOval(rect, fill);
-    canvas.drawLine(Offset.zero, Offset(length * 0.9, 0), vein);
-    canvas.restore();
+  void _stars(Canvas canvas, Size size, double scale) {
+    final random = math.Random(73);
+    final count = (size.shortestSide / 90).round().clamp(8, 18);
+    final paint = Paint();
+    for (var index = 0; index < count; index++) {
+      final x = random.nextDouble() * size.width;
+      final y = random.nextDouble() * size.height * 0.48;
+      final radius = 0.8 + random.nextDouble() * 1.5;
+      final alpha = (0.12 + random.nextDouble() * 0.20) * scale;
+      paint.color = (index.isEven ? AppColors.gold : AppColors.sage).withValues(
+        alpha: alpha,
+      );
+      canvas.drawCircle(Offset(x, y), radius, paint);
+      if (index % 4 == 0) {
+        final sparkle = radius * 2.8;
+        canvas.drawLine(
+          Offset(x - sparkle, y),
+          Offset(x + sparkle, y),
+          Paint()
+            ..color = paint.color.withValues(alpha: alpha * 0.68)
+            ..strokeWidth = 0.7,
+        );
+        canvas.drawLine(
+          Offset(x, y - sparkle),
+          Offset(x, y + sparkle),
+          Paint()
+            ..color = paint.color.withValues(alpha: alpha * 0.68)
+            ..strokeWidth = 0.7,
+        );
+      }
+    }
   }
 
-  void _grain(Canvas canvas, Size size) {
-    final random = math.Random(17);
-    final paint = Paint()..color = AppColors.forest.withValues(alpha: 0.020);
-    final count = ((size.width * size.height) / 9000).clamp(80, 260).toInt();
+  void _grain(Canvas canvas, Size size, double scale) {
+    final random = math.Random(19);
+    final paint = Paint();
+    final count = (size.width * size.height / 16000).round().clamp(20, 90);
     for (var index = 0; index < count; index++) {
+      paint.color = AppColors.ink.withValues(
+        alpha: (0.012 + random.nextDouble() * 0.013) * scale,
+      );
       canvas.drawCircle(
         Offset(
           random.nextDouble() * size.width,
           random.nextDouble() * size.height,
         ),
-        0.45 + random.nextDouble() * 0.9,
+        0.6 + random.nextDouble() * 0.6,
         paint,
       );
     }
   }
 
-  Offset _cubic(Offset p0, Offset p1, Offset p2, Offset p3, double t) {
-    final u = 1 - t;
-    return p0 * (u * u * u) +
-        p1 * (3 * u * u * t) +
-        p2 * (3 * u * t * t) +
-        p3 * (t * t * t);
-  }
-
   @override
-  bool shouldRepaint(covariant _BotanicalBackdropPainter oldDelegate) {
+  bool shouldRepaint(covariant _DawnVeilPainter oldDelegate) {
     return oldDelegate.showGrain != showGrain ||
         oldDelegate.strength != strength;
   }

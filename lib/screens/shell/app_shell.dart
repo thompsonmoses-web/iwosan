@@ -178,7 +178,11 @@ class _Sidebar extends StatelessWidget {
     return Container(
       width: width,
       decoration: const BoxDecoration(
-        color: AppColors.paper,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.paper, AppColors.sageSoft],
+        ),
         border: Border(right: BorderSide(color: AppColors.line)),
       ),
       child: SafeArea(
@@ -469,28 +473,36 @@ class _BottomBar extends StatelessWidget {
     final double barHeight = showLabels
         ? 66.0 + (textScale.clamp(1, 2) - 1) * 12
         : 62.0;
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.paper,
-        border: Border(top: BorderSide(color: AppColors.line)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: barHeight,
-          child: Row(
-            children: [
-              for (var i = 0; i < _AppShellState._destinations.length; i++)
-                Expanded(
-                  child: _BottomItem(
-                    destination: _AppShellState._destinations[i],
-                    selected: index == i,
-                    showLabel: showLabels,
-                    onTap: () => onSelect(i),
-                  ),
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+      child: Container(
+        height: barHeight,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: AppColors.glass,
+          borderRadius: BorderRadius.circular(26),
+          border: Border.all(color: AppColors.line),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.forestDeep.withValues(alpha: 0.10),
+              blurRadius: 26,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            for (var i = 0; i < _AppShellState._destinations.length; i++)
+              Expanded(
+                child: _BottomItem(
+                  destination: _AppShellState._destinations[i],
+                  selected: index == i,
+                  showLabel: showLabels,
+                  onTap: () => onSelect(i),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );

@@ -153,26 +153,23 @@ Implemented:
   and reduced-motion support across onboarding, intake, check-in and the daily
   loop. Motion-sensitive surfaces — including the breathing guide — hold still
   when system animations are off.
-- A reviewed earth-tone palette with text-safe sage on deep forest, stronger
-  small-text contrast, ambient background glows that shift gently by tab, and
-  a soft mood wash on the check-in screen that follows the chosen tone without
-  turning the page into a score.
-- Native botanical artwork across onboarding, the app background, the empty
-  journal, the no-intake Path hero and the locked companion. The doorway, book,
-  stepping-stone path and conversation scenes are vector `CustomPainter`
-  drawings. The visual collection now also includes a progress-linked growing
-  plant on Path, a mood face in the check-in picker, a soft companion glow, a
-  one-shot camellia bloom on mission completion and a faint eucalyptus corner
-  on Journal. The owner-supplied sunrise file is integrated on Home, and the
-  owner-supplied brain/orbit artwork is the full-screen Welcome backdrop. The
-  brain gets one slow breath-like settle and then rests; the earlier seedling
-  artwork remains available as a fallback. The breathing guide uses a native
-  sage-and-gold ring tuned from the owner's glowing-ring reference, so it stays
-  crisp and on-palette; the ring source files live in `assets/source/` and are
-  not bundled. Reveals, the Welcome breath and the seedling fallback are
-  reduced-motion aware; the ambient corner fronds are static, so no new
-  infinite animations were added. The supplied image files remain demo assets:
-  production licensing and attribution must be confirmed before release.
+- A reviewed dawn palette of lavender, peach, sunrise gold and deep indigo,
+  with translucent glass cards, gradient pill actions, stronger small-text
+  contrast, ambient glows that shift gently by tab, and a soft mood wash on the
+  check-in screen that follows the chosen tone without turning the page into a
+  score.
+- Native painted dawn artwork across onboarding, the app background, Home, the
+  no-intake Path hero, the empty journal and the breathing guide. The Welcome
+  `DawnPortal` draws an arched sunrise with cloud, star and mote layers; Home
+  uses a painted sunrise banner and the shared tab background is a static
+  cloud-and-star veil. The doorway, stepping stones, book and conversation
+  scenes remain vector `CustomPainter` drawings. Progress art, the mood face,
+  the soft companion glow and the one-shot mission bloom use the same palette.
+  The Welcome portal makes one finite twelve-second pass and then rests;
+  reduced-motion users see the final frame. The ambient veil is static, so no
+  new infinite background loops were added. Earlier supplied image assets
+  remain in `assets/` for reference but are no longer used by those screens;
+  production licensing and attribution must still be confirmed before release.
 - Responsive polish across onboarding, home, path, wellness map, check-in,
   companion, journal and You at desktop, mobile and 320px.
 - A 200% text pass across the shell, Home, Path, You, check-in, companion,
@@ -184,8 +181,8 @@ Implemented:
     actions instead of clipped rows;
   - flexible check-in triggers, brand lockups and buttons that grow rather
     than overflow.
-- WCAG AA text contrast for muted, amber and success tones, including sage
-  labels on deep forest.
+- WCAG AA text contrast for muted, amber and success tones, including
+  lavender labels on deep indigo and muted text on glass surfaces.
 - Pattern insights now wait for seven check-ins, per PRD FR-34. The interim
   copy names the days remaining without implying a trend.
 
@@ -278,7 +275,7 @@ lib/
     you/         privacy, export, deletion and support
   state/         local-first AppState and AppScope
   data/          auth service, optional Supabase bootstrap
-  widgets/       shared cards, buttons, notes, progress, botanical art,
+  widgets/       shared cards, buttons, notes, progress, dawn portal/art,
                  ambient background
 supabase/        gated account schema, RLS and activation checklist
 test/

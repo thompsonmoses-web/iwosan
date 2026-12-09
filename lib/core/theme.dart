@@ -1,42 +1,48 @@
 import 'package:flutter/material.dart';
 
-/// Cream paper, deep forest and a restrained clay accent — the flat, editorial
-/// palette used across the approved Iwosan screen pack.
+/// A dawn-sky companion palette: deep indigo, soft lavender, warm peach and a
+/// low sun gold. The colour names are kept from the original system so every
+/// existing surface inherits the new visual direction without changing copy.
 abstract final class AppColors {
-  static const forest = Color(0xFF1E4D3B);
-  static const forestDeep = Color(0xFF123326);
-  static const forestSoft = Color(0xFFE7EFE9);
-  static const sage = Color(0xFF7FA98F);
-  static const sageLight = Color(0xFFC0D8C7);
-  static const sageSoft = Color(0xFFEEF4EF);
-  static const cream = Color(0xFFF7F3E8);
+  static const forest = Color(0xFF3F3670);
+  static const forestDeep = Color(0xFF231D47);
+  static const forestSoft = Color(0xFFEDE9FB);
+  static const sage = Color(0xFF8577D8);
+  static const sageLight = Color(0xFFD5CEF4);
+  static const sageSoft = Color(0xFFF2EFFD);
+  static const cream = Color(0xFFF6F1FA);
   static const paper = Color(0xFFFFFFFF);
-  static const clay = Color(0xFFA0522F);
-  static const claySoft = Color(0xFFF8E6D8);
-  static const gold = Color(0xFFC9A227);
-  static const goldSoft = Color(0xFFF7E9C9);
-  static const ink = Color(0xFF1B2A22);
-  static const body = Color(0xFF56665C);
-  static const muted = Color(0xFF7B8A80);
-  static const line = Color(0xFFE4DFD2);
-  static const danger = Color(0xFFB3453C);
-  static const dangerSoft = Color(0xFFFBEDEA);
-  static const amber = Color(0xFF8A5C18);
+
+  /// A near-opaque white for the new glass cards. It lets a hint of the dawn
+  /// wash through without compromising body-text contrast.
+  static const glass = Color(0xF2FFFFFF);
+
+  static const clay = Color(0xFFA95842);
+  static const claySoft = Color(0xFFFCEAE4);
+  static const gold = Color(0xFFC08A28);
+  static const goldSoft = Color(0xFFFFF0D3);
+  static const ink = Color(0xFF2A2447);
+  static const body = Color(0xFF625B7D);
+  static const muted = Color(0xFF8A83A2);
+  static const line = Color(0xFFE6E0F3);
+  static const danger = Color(0xFFB13F56);
+  static const dangerSoft = Color(0xFFFBE9EE);
+  static const amber = Color(0xFF8A5A18);
   static const amberSoft = Color(0xFFFCF2DF);
-  static const success = Color(0xFF2F7554);
+  static const success = Color(0xFF2E7657);
 
   /// Luminous versions of the accents for large, low-opacity background
   /// washes. These stay soft even when the text-safe accents get deeper.
-  static const glowSage = Color(0xFFA3C2AD);
-  static const glowClay = Color(0xFFDCA07A);
-  static const glowGold = Color(0xFFE9C47C);
+  static const glowSage = Color(0xFFB9ADEC);
+  static const glowClay = Color(0xFFF0B6A1);
+  static const glowGold = Color(0xFFF3D18D);
 
   static const _moodTones = <Color>[
-    Color(0xFFA95342),
-    Color(0xFF94601F),
-    Color(0xFF836728),
-    Color(0xFF4B785D),
-    Color(0xFF2F624C),
+    Color(0xFF9E4B60),
+    Color(0xFF91602E),
+    Color(0xFF7C681F),
+    Color(0xFF5566A6),
+    Color(0xFF3A4A84),
   ];
 
   /// A calm, non-clinical colour scale for the five-point daily controls.
@@ -54,11 +60,11 @@ abstract final class AppColors {
 }
 
 abstract final class AppGradients {
-  /// Primary action surface. Kept flat to match the approved screen pack.
+  /// Primary action surface: a soft indigo-to-violet dawn light.
   static const button = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [AppColors.forest, AppColors.forest],
+    colors: [Color(0xFF4C4189), Color(0xFF7B69C8)],
   );
 
   /// Deep brand panel, retained for the wordmark and rare dark surfaces.
@@ -68,12 +74,21 @@ abstract final class AppGradients {
     colors: [AppColors.forest, AppColors.forestDeep],
   );
 
-  /// A barely-there paper wash behind the app. The pack reads as one calm
-  /// cream field, so the variation stays within a few points of lightness.
+  /// The translucent dawn wash behind every screen: lavender overhead,
+  /// blue-white at the horizon, and a peach sunrise at the foot.
   static const screen = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0xFFF9F5EC), AppColors.cream],
+    colors: [Color(0xFFEDE5FA), Color(0xFFE8EFFD), Color(0xFFFFE8D8)],
+    stops: [0, 0.52, 1],
+  );
+
+  /// A warmer variation for the welcome arch and sunrise banner.
+  static const dawn = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xFFDCD2F2), Color(0xFFF2D9E8), Color(0xFFFFCFB0)],
+    stops: [0, 0.48, 1],
   );
 }
 
@@ -299,49 +314,46 @@ abstract final class AppTheme {
           vertical: 16,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: AppColors.line),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: AppColors.line),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.forest, width: 1.5),
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: AppColors.sage, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: AppColors.danger),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: AppColors.danger, width: 1.5),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style:
-            FilledButton.styleFrom(
-              backgroundColor: AppColors.forest,
-              foregroundColor: AppColors.paper,
-              disabledBackgroundColor: AppColors.line,
-              disabledForegroundColor: AppColors.muted,
-              minimumSize: const Size.fromHeight(52),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              textStyle: sans(15, weight: FontWeight.w700),
-              elevation: 0,
-            ).copyWith(
-              elevation: const WidgetStatePropertyAll(0),
-            ),
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.forest,
+          foregroundColor: AppColors.paper,
+          disabledBackgroundColor: AppColors.line,
+          disabledForegroundColor: AppColors.muted,
+          minimumSize: const Size.fromHeight(54),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(999),
+          ),
+          textStyle: sans(15, weight: FontWeight.w700),
+          elevation: 0,
+        ).copyWith(elevation: const WidgetStatePropertyAll(0)),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: AppColors.forest,
           textStyle: sans(14, weight: FontWeight.w700),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(999),
           ),
         ),
       ),
@@ -354,7 +366,7 @@ abstract final class AppTheme {
         }),
         checkColor: const WidgetStatePropertyAll(AppColors.paper),
         side: const BorderSide(color: AppColors.line, width: 1.5),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: AppColors.paper,
@@ -362,13 +374,13 @@ abstract final class AppTheme {
         showDragHandle: true,
         dragHandleColor: AppColors.line,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
         ),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.paper,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         titleTextStyle: display(24, height: 1.1),
         contentTextStyle: sans(14.5, color: AppColors.body, height: 1.55),
       ),
@@ -376,7 +388,7 @@ abstract final class AppTheme {
         backgroundColor: AppColors.forestDeep,
         contentTextStyle: sans(13.5, color: AppColors.paper, height: 1.4),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         insetPadding: const EdgeInsets.all(18),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(

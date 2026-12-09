@@ -7,10 +7,10 @@ class SoftCard extends StatefulWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(18),
-    this.color = AppColors.paper,
+    this.color = AppColors.glass,
     this.gradient,
     this.borderColor = AppColors.line,
-    this.radius = 14,
+    this.radius = 22,
     this.onTap,
     this.shadow = false,
   });
@@ -56,17 +56,30 @@ class _SoftCardState extends State<SoftCard> {
       gradient: widget.gradient,
       borderRadius: BorderRadius.circular(widget.radius),
       border: Border.all(color: border),
-      boxShadow: widget.shadow
-          ? [
-              BoxShadow(
-                color: AppColors.forestDeep.withValues(
-                  alpha: lifted ? 0.07 : 0.035,
-                ),
-                blurRadius: lifted ? 18 : 10,
-                offset: Offset(0, lifted ? 9 : 5),
-              ),
-            ]
-          : null,
+      boxShadow: [
+        BoxShadow(
+          color: AppColors.forestDeep.withValues(
+            alpha: lifted
+                ? 0.10
+                : widget.shadow
+                ? 0.075
+                : 0.045,
+          ),
+          blurRadius: lifted
+              ? 30
+              : widget.shadow
+              ? 24
+              : 18,
+          offset: Offset(
+            0,
+            lifted
+                ? 14
+                : widget.shadow
+                ? 11
+                : 8,
+          ),
+        ),
+      ],
     );
 
     final content = Padding(padding: widget.padding, child: widget.child);

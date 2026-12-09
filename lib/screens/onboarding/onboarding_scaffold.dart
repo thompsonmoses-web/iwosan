@@ -5,7 +5,7 @@ import '../../widgets/brand.dart';
 import '../../widgets/step_progress.dart';
 import '../../widgets/warm_background.dart';
 
-/// A single, focused column on the cream canvas. The approved screen pack is
+/// A single, focused column on the dawn canvas. The experience is
 /// mobile-first, so desktop simply centres the same reading width instead of
 /// switching to an editorial split panel.
 class OnboardingScaffold extends StatelessWidget {
@@ -107,16 +107,12 @@ class _PrivacyFooter extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const Icon(
-          Icons.lock_outline_rounded,
-          size: 12,
-          color: AppColors.muted,
-        ),
+        const Icon(Icons.lock_outline_rounded, size: 12, color: AppColors.body),
         const SizedBox(width: 6),
         Flexible(
           child: Text(
             'Your real name is never required.',
-            style: AppTheme.sans(11, color: AppColors.muted),
+            style: AppTheme.sans(11, color: AppColors.body),
           ),
         ),
       ],

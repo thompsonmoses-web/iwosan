@@ -156,10 +156,7 @@ void main() {
 
     expect(find.text('Welcome'), findsOneWidget);
     expect(find.text('Your way back to whole.'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('welcome-brain-background')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const ValueKey('welcome-dawn-portal')), findsOneWidget);
     expect(find.text('Get started'), findsOneWidget);
     expect(find.text('For therapists'), findsOneWidget);
     expect(

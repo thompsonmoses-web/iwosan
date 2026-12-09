@@ -4,9 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
 
-/// The breathing orb from the approved screen pack: a deep-green glow with
-/// slow drifting leaves. The loop is deliberately gentle and only runs while
-/// motion is allowed.
+/// The breathing orb: a deep indigo-lavender glow with slow drifting petals.
+/// The loop is deliberately gentle and only runs while motion is allowed.
 class BreathingOrb extends StatefulWidget {
   const BreathingOrb({
     super.key,
@@ -72,9 +71,9 @@ class _BreathingOrbState extends State<BreathingOrb>
           return Stack(
             alignment: Alignment.center,
             children: [
-              // A native sage-and-gold breathing ring, tuned from the owner's
-              // glowing-ring reference. It follows the breathing scale at a
-              // gentler amplitude and stays crisp on every screen density.
+              // A native lavender-and-gold breathing ring. It follows the
+              // breathing scale at a gentler amplitude and stays crisp on
+              // every screen density.
               AnimatedScale(
                 scale: widget.reduceMotion ? 1 : 0.97 + 0.03 * widget.scale,
                 duration: widget.reduceMotion
@@ -143,24 +142,24 @@ class _BreathingOrbState extends State<BreathingOrb>
                       center: Alignment(-0.34, -0.40),
                       radius: 0.95,
                       colors: [
-                        Color(0xFF4C8A6A),
-                        Color(0xFF2E6A50),
+                        Color(0xFF9A8AE2),
+                        Color(0xFF6F5FBC),
                         AppColors.forest,
                         AppColors.forestDeep,
                       ],
                       stops: [0.0, 0.38, 0.74, 1.0],
                     ),
                     border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.10),
+                      color: AppColors.glowGold.withValues(alpha: 0.22),
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.forestDeep.withValues(alpha: 0.26),
+                        color: AppColors.forestDeep.withValues(alpha: 0.28),
                         blurRadius: 42,
                         offset: const Offset(0, 18),
                       ),
                       BoxShadow(
-                        color: AppColors.forest.withValues(alpha: 0.18),
+                        color: AppColors.sage.withValues(alpha: 0.20),
                         blurRadius: 70,
                         offset: const Offset(0, 26),
                       ),

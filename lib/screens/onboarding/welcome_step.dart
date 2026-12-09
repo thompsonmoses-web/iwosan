@@ -1,15 +1,12 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../../core/app_info.dart';
 import '../../core/theme.dart';
-import '../../widgets/asset_motifs.dart';
+import '../../widgets/dawn_portal.dart';
 import '../../widgets/gradient_button.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/page.dart';
 import '../../widgets/soft_card.dart';
-import '../../widgets/warm_background.dart';
 
 class WelcomeStep extends StatelessWidget {
   const WelcomeStep({
@@ -66,7 +63,7 @@ class WelcomeStep extends StatelessWidget {
         FadeSlideIn(
           delay: AppMotion.stagger(1),
           child: SoftCard(
-            color: AppColors.sageSoft,
+            color: AppColors.forestSoft,
             borderColor: AppColors.sageLight,
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
             child: Column(
@@ -143,7 +140,7 @@ class WelcomeStep extends StatelessWidget {
           delay: AppMotion.stagger(3),
           child: SoftCard(
             onTap: onTherapist,
-            color: AppColors.cream.withValues(alpha: 0.92),
+            color: AppColors.glass,
             borderColor: AppColors.line,
             padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
             child: Row(
@@ -214,68 +211,13 @@ class WelcomeStep extends StatelessWidget {
   }
 }
 
-/// The brain artwork as a full-screen welcome backdrop.
+/// The painted dawn doorway that replaces the old brain artwork on welcome.
 ///
-/// The image is the owner-supplied mental-health motif: a two-tone brain with
-/// orbit lines. A single, slow breath-like settle gives it life without adding
-/// another ambient loop. Reduced-motion users see the still frame immediately.
-/// If the image is ever missing, the old seedling artwork is the fallback.
-class WelcomeBackdrop extends StatefulWidget {
+/// A lavender sky, low sun, cloud banks and a translucent arch carry the new
+/// visual direction. The single twelve-second drift is finite; reduced-motion
+/// users see the still final composition immediately.
+class WelcomeBackdrop extends StatelessWidget {
   const WelcomeBackdrop({super.key});
-
-  @override
-  State<WelcomeBackdrop> createState() => _WelcomeBackdropState();
-}
-
-class _WelcomeBackdropState extends State<WelcomeBackdrop>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  bool _ready = false;
-  bool _started = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 7200),
-    );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_started) {
-      if (AppMotion.reduced(context)) _controller.value = 1;
-      return;
-    }
-    _started = true;
-    _prepare();
-  }
-
-  Future<void> _prepare() async {
-    try {
-      await precacheImage(
-        const AssetImage('assets/images/brain_welcome.png'),
-        context,
-      );
-    } catch (_) {
-      // The image widget has its own fallback if the asset cannot load.
-    }
-    if (!mounted) return;
-    setState(() => _ready = true);
-    if (AppMotion.reduced(context)) {
-      _controller.value = 1;
-    } else if (_controller.status == AnimationStatus.dismissed) {
-      _controller.forward();
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -283,54 +225,9 @@ class _WelcomeBackdropState extends State<WelcomeBackdrop>
       fit: StackFit.expand,
       children: [
         const DecoratedBox(
-          decoration: BoxDecoration(gradient: AppGradients.screen),
+          decoration: BoxDecoration(gradient: AppGradients.dawn),
         ),
-        AnimatedBuilder(
-          animation: _controller,
-          builder: (context, child) {
-            final pulse = math.sin(math.pi * _controller.value);
-            return Stack(
-              fit: StackFit.expand,
-              children: [
-                Transform.translate(
-                  offset: Offset(0, -6 * pulse),
-                  child: Transform.scale(
-                    scale: 1 + 0.024 * pulse,
-                    child: child,
-                  ),
-                ),
-                IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: RadialGradient(
-                        center: const Alignment(0, -0.04),
-                        radius: 0.62,
-                        colors: [
-                          AppColors.gold.withValues(alpha: 0.16 * pulse),
-                          AppColors.gold.withValues(alpha: 0),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-          child: AnimatedOpacity(
-            opacity: _ready ? 1 : 0,
-            duration: AppMotion.of(context, const Duration(milliseconds: 500)),
-            curve: Curves.easeOut,
-            child: Image.asset(
-              'assets/images/brain_welcome.png',
-              key: const ValueKey('welcome-brain-background'),
-              fit: BoxFit.cover,
-              alignment: Alignment.center,
-              filterQuality: FilterQuality.medium,
-              errorBuilder: (context, error, stackTrace) =>
-                  const SeedlingGrowth(fullBleed: true),
-            ),
-          ),
-        ),
+        const DawnPortal(),
         IgnorePointer(
           child: DecoratedBox(
             decoration: BoxDecoration(
@@ -338,17 +235,16 @@ class _WelcomeBackdropState extends State<WelcomeBackdrop>
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  AppColors.cream.withValues(alpha: 0.88),
-                  AppColors.cream.withValues(alpha: 0.58),
-                  AppColors.cream.withValues(alpha: 0.42),
-                  AppColors.cream.withValues(alpha: 0.86),
+                  AppColors.paper.withValues(alpha: 0.08),
+                  AppColors.paper.withValues(alpha: 0),
+                  AppColors.cream.withValues(alpha: 0.03),
+                  AppColors.cream.withValues(alpha: 0.46),
                 ],
-                stops: const [0, 0.24, 0.58, 1],
+                stops: const [0, 0.22, 0.58, 1],
               ),
             ),
           ),
         ),
-        const BotanicalVines(strength: 2.8),
       ],
     );
   }
